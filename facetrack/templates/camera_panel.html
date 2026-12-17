@@ -1,0 +1,15 @@
+{% from "icons.html" import icon %}
+<section class="panel camera-panel">
+  <div class="camera-view">
+    <video autoplay muted playsinline aria-label="Video trực tiếp từ camera"></video>
+    <div class="camera-placeholder" data-camera-placeholder>
+      <span class="empty-icon">{{ icon('camera', 28) }}</span>
+      <strong>Camera đang tắt</strong>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button type="button" class="btn btn-outline-primary" data-camera-start>{{ icon('camera', 18) }} Mở camera</button>
+    <button type="button" class="btn btn-outline-secondary" data-camera-stop disabled>{{ icon('stop', 17) }} Tắt camera</button>
+  </div>
+  <p class="camera-feedback small mt-2 mb-0" data-camera-message role="status" data-tone="info"></p>
+</section>

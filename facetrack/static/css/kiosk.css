@@ -1,0 +1,40 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #f0f5ff;
+  background: #0a1427;
+}
+body { margin: 0; }
+.kiosk { max-width: 76rem; min-height: 100dvh; margin: auto; padding: clamp(1rem, 4vw, 3rem); box-sizing: border-box; }
+header, .brand, .actions { display: flex; align-items: center; gap: .75rem; }
+header { justify-content: space-between; }
+.brand { color: inherit; text-decoration: none; font-size: 1.15rem; font-weight: 750; }
+.mark { color: #fff; background: #245df2; border-radius: .7rem; padding: .65rem; }
+.clock { text-align: center; margin: 2rem 0; }
+.clock time { font-size: clamp(2.75rem, 8vw, 5rem); font-weight: 775; font-variant-numeric: tabular-nums; }
+.clock p { margin: .3rem 0; color: #bdcce8; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; }
+.camera, .controls { border: 1px solid #34445e; border-radius: 1rem; background: #111f37; overflow: hidden; }
+.camera { position: relative; aspect-ratio: 4 / 3; background: #050c18; }
+.camera video { width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+.guide { position: absolute; inset: 14% 27% 16%; border: 2px dashed #9ad0ff; border-radius: 45%; pointer-events: none; }
+.camera p { position: absolute; bottom: .65rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: 84%; text-align: center; background: #0a1427; padding: .45rem .7rem; border-radius: .5rem; }
+.controls { padding: clamp(1rem, 3vw, 2rem); }
+.controls h1 { font-size: clamp(1.4rem, 3vw, 2.1rem); margin: .6rem 0 1.2rem; }
+.connection { color: #9ad0ff; }
+.actions { margin: 1rem 0; flex-wrap: wrap; }
+.actions button { flex: 1; white-space: nowrap; }
+button, input { font: inherit; border: 1px solid #58709a; border-radius: .65rem; padding: .7rem 1rem; }
+button { font-weight: 700; background: #245df2; color: #fff; cursor: pointer; }
+button.secondary { background: #192a45; }
+button:disabled { background: #22334f; color: #b8c7e2; cursor: default; }
+:focus-visible { outline: 3px solid #9ad0ff; outline-offset: 3px; }
+.result { background: #0a1427; border-radius: .65rem; padding: 1rem; min-height: 5rem; }
+.result p { margin: .45rem 0; }
+.result[data-tone="success"] strong { color: #85e5b1; }
+.result[data-tone="error"] strong { color: #ffadad; }
+.activation { max-width: 30rem; margin: auto; }
+.activation form { display: grid; gap: .7rem; }
+.station-roster { max-height: 13rem; overflow: auto; padding-left: 1.4rem; }
+.controls details form { display: grid; gap: .6rem; margin-top: .7rem; }
+@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }

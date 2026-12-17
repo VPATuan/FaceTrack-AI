@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Lịch sử · FaceTrack AI{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1 class="h2">Lịch sử cá nhân</h1>
+  {% if records %}
+    <ul class="list-group list-group-flush">
+    {% for record in records %}
+      <li class="list-group-item">{{ record.work_date }} · {{ record.labels | join(' · ') }}
+        {% if record.worked_minutes is not none %} · {{ record.worked_minutes }} phút{% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p class="mb-0">Chưa có dữ liệu chấm công.</p>
+  {% endif %}
+</section>
+{% endblock %}

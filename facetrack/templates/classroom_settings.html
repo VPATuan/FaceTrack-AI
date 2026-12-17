@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Cài đặt điểm danh</h1>
+<form method="post" class="report-card report-filter">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Giờ bắt đầu tính đi muộn<input class="form-control" type="time" name="starts" value="{{ times[0].strftime('%H:%M') }}" required></label>
+  <label>Giờ kết thúc buổi<input class="form-control" type="time" name="ends" value="{{ times[1].strftime('%H:%M') }}" required></label>
+  <button class="btn btn-primary">Lưu</button>
+</form>
+<p class="text-secondary mt-3">Giờ mới áp dụng cho buổi chưa mở. Giờ và danh sách dự kiến của buổi đã mở được giữ để báo cáo nhất quán.</p>
+{% endblock %}

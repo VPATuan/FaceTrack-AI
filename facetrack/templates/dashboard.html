@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon, empty_state %}
+{% block title %}Dashboard · FaceTrack AI{% endblock %}
+{% block content %}
+<header class="report-heading">
+  <div>
+    <h1>{{ 'Dashboard quản trị' if is_admin else 'Xin chào, ' ~ (employee.display_name if employee else current_user.username_normalized) }}</h1>
+    <p class="text-secondary mb-0"><time data-report-clock>{{ data.today_date }}</time> · Giờ Việt Nam</p>
+  </div>
+  <form method="get" action="{{ url_for('dashboard.index') }}" class="report-filter">
+    <label>Tháng báo cáo<input class="form-control" type="month" name="month" value="{{ month }}" required></label>
+    {% if is_admin %}<label>Nhân viên
+      <select class="form-select" name="employee_id">
+        <option value="">Toàn đơn vị</option>
+        {% for person in choices %}<option value="{{ person.employee.id }}"{% if selected == person.employee.id %} selected{% endif %}>{{ person.employee.display_name }} · {{ person.employee.employee_code }}</option>{% endfor %}
+      </select>
+    </label>{% endif %}
+    <button class="btn btn-primary" type="submit">{{ icon('chart', 17) }} Xem thống kê</button>
+  </form>
+</header>
+
+{% if is_admin %}
+  <h2 class="h5 mt-4">Chấm công hôm nay</h2>
+  <section class="report-metrics" aria-label="Số liệu hôm nay">
+    {% for key, label, symbol in [('active','Nhân viên đang hoạt động','users'),('check_in','Đã Check-in','log-in'),('on_time','Đúng giờ','check'),('late','Đi muộn','clock'),('pending','Chưa Check-in','history'),('absent','Vắng mặt','alert')] %}
+    <div class="report-metric"><span class="metric-icon">{{ icon(symbol, 18) }}</span><span>{{ label }}</span><strong>{{ data.admin_today[key] }}</strong></div>
+    {% endfor %}
+  </section>
+  <p class="small text-secondary mt-2">Số liệu hôm nay áp dụng cho phạm vi nhân viên đã chọn.</p>
+{% else %}
+  <section class="report-today" aria-label="Chấm công hôm nay">
+    <div><h2 class="h5 mb-1">Hôm nay</h2>
+      <p class="mb-0">{{ data.today.labels | join(' · ') if data.today else 'Tài khoản chưa có hồ sơ nhân viên.' }}</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('attendance.index') }}">{{ icon('camera', 18) }} Mở Chấm công</a>
+  </section>
+  <h2 class="h5 mt-4">Thống kê tháng {{ month[5:] }}/{{ month[:4] }}</h2>
+  <section class="report-metrics" aria-label="Chỉ số cá nhân trong tháng">
+    {% for key, label in metric_labels.items() %}
+      {% set value = data.metrics[key] %}
+      {% set metric_icons = {'scheduled':'history', 'check_in':'log-in', 'full_day':'check',
+        'on_time':'check', 'late':'clock', 'early_leave':'log-out', 'absent':'alert',
+        'missing_check_out':'alert', 'worked_minutes':'clock', 'late_minutes':'clock'} %}
+      <div class="report-metric">
+        <span class="metric-icon">{{ icon(metric_icons[key], 18) }}</span>
+        <span>{{ label }}</span>
+        <strong>{% if key == 'worked_minutes' %}{{ value // 60 }} giờ {{ value % 60 }} phút{% else %}{{ value }}{% endif %}</strong>
+      </div>
+    {% endfor %}
+    <div class="report-metric report-metric-accent">
+      <span class="metric-icon">{{ icon('chart', 18) }}</span>
+      <span>Tỷ lệ chuyên cần</span>
+      <strong>{{ (data.attendance_rate ~ '%') if data.attendance_rate is not none else '—' }}</strong>
+      <small>{{ data.attended_closed_days }}/{{ data.closed_days }} ngày đã kết thúc</small>
+    </div>
+  </section>
+  <p class="small text-secondary mt-2">Chuyên cần = số ngày có Check-in trong các ca đã kết thúc ÷ số ngày theo lịch có ca đã kết thúc × 100%.</p>
+{% endif %}
+
+<div class="report-chart-grid">
+  {% for key, label in [('weekly','Theo tuần trong tháng'), ('monthly','Theo tháng trong năm')] %}
+  <section class="report-card">
+    <h2 class="h5">{{ label }}</h2>
+    {% set total = data[key].series.values() | map('sum') | sum %}
+    {% if total %}
+    <div class="report-chart"><canvas data-report-chart="{{ key }}" role="img" aria-label="{{ label }}"></canvas></div>
+    {% else %}
+    {{ empty_state('chart', 'Chưa có số liệu để vẽ biểu đồ', 'Chọn kỳ khác để xem chấm công đã ghi nhận.') }}
+    {% endif %}
+    <details class="small">
+      <summary>Xem dữ liệu biểu đồ</summary>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Kỳ</th>{% for serie in data[key].series %}<th>{{ metric_labels[serie] }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for label in data[key].labels %}{% set index = loop.index0 %}
+            <tr><th scope="row">{{ label }}</th>{% for values in data[key].series.values() %}<td>{{ values[index] }}</td>{% endfor %}</tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  {% endfor %}
+</div>
+<p class="small text-secondary mt-2">Một ngày có thể xuất hiện ở nhiều nhóm, ví dụ đi muộn và về sớm.</p>
+
+<section class="report-card">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="h5 mb-0">{{ 'Hoạt động gần đây' if is_admin else 'Chấm công gần đây' }}</h2>
+    {% set history_filters = {'month': month, 'employee_id': selected} if selected is not none else {'month': month} %}
+    <a href="{{ url_for('history.index', **history_filters) }}">Xem lịch sử</a>
+  </div>
+  {% if data.recent %}
+    <ul class="list-group list-group-flush">
+    {% for item in data.recent %}
+      <li class="list-group-item px-0 d-flex flex-wrap justify-content-between gap-2">
+        <span>{{ icon('log-in' if item.event == 'Check-in' else 'log-out', 17) }} <strong>{{ item.event }}</strong>{% if is_admin %} · {{ item.employee_name }}{% endif %}</span>
+        <time datetime="{{ item.event_at }}">{{ item.event_at[:10] }} · {{ item.event_at[11:19] }}</time>
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}{{ empty_state('activity', 'Chưa có hoạt động trong tháng đã chọn') }}{% endif %}
+</section>
+<script type="application/json" id="dashboard-chart-data">{{ {'weekly': data.weekly, 'monthly': data.monthly} | tojson }}</script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endblock %}

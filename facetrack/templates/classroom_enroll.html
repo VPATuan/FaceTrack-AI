@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Thu thập khuôn mặt</h1>
+<div class="face-layout" data-face-camera data-mode="enroll" data-sample-count="{{ sample_count }}"
+     data-url="{{ url_for('classroom.profile', student_id=student.id) }}" data-csrf="{{ csrf_token() }}">
+  {% include "camera_panel.html" %}
+  <section class="panel">
+    <h2 class="h5">{{ student.name }} · {{ student.code }}</h2>
+    <p data-face-status>{{ 'Đã có mẫu khuôn mặt' if student.face_revision else 'Chưa có mẫu khuôn mặt' }}</p>
+    <label class="form-check mb-3"><input type="checkbox" class="form-check-input" data-kiosk-consent>
+      <span class="form-check-label">Tôi xác nhận sinh viên đã đồng ý thu thập và dùng dữ liệu sinh trắc học cho điểm danh.</span></label>
+    <p>Chụp {{ sample_count }} ảnh riêng, điều chỉnh nhẹ góc mặt giữa các lần.</p>
+    <p data-sample-progress>0 / {{ sample_count }} ảnh</p>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-outline-primary" data-face-capture disabled>Chụp mẫu</button>
+      <button type="button" class="btn btn-primary" data-face-submit disabled>Lưu mẫu</button>
+      <button type="button" class="btn btn-outline-secondary" data-face-clear disabled>Chụp lại</button>
+      <button type="button" class="btn btn-outline-danger" data-face-revoke {% if not student.face_revision %}disabled{% endif %}>Thu hồi mẫu</button>
+    </div>
+    <p data-face-message role="status" aria-live="polite"></p>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='js/face-camera.js') }}" type="module"></script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% from "icons.html" import icon, brand %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}FaceTrack AI{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='brand.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/ui.js') }}" defer></script>
+</head>
+<body class="{{ 'app-shell' if current_user.is_authenticated else 'public-shell' }}"{% if current_user.is_authenticated %} data-session-url="{{ url_for('auth.status') }}" data-login-url="{{ url_for('auth.login', reason='session') }}" data-replaced-url="{{ url_for('auth.login', reason='replaced') }}"{% endif %}>
+  {% set area = request.blueprint or '' %}
+  {% set page_names = {'dashboard':'Tổng quan', 'attendance':'Chấm công', 'history':'Lịch sử', 'admin':'Quản trị', 'faces':'Quản trị khuôn mặt', 'auth':'Tài khoản'} %}
+  <a href="#main-content" class="skip-link">Đến nội dung chính</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">{{ brand() }}</div>
+      {% if current_user.is_authenticated %}
+      <span class="topbar-section">{{ page_names.get(area, 'FaceTrack AI') }}</span>
+      <div class="topbar-actions">
+        <details class="account-menu" data-account-menu>
+          <summary aria-label="Tài khoản {{ current_user.username_normalized }}">
+            <span class="account-avatar" aria-hidden="true">{{ current_user.username_normalized[:2] | upper }}</span>
+            <span class="account-identity"><strong>{{ current_user.username_normalized }}</strong><small>{{ 'Super Admin' if current_user.is_super_admin else ('Quản trị viên' if current_user.role == 'admin' else 'Nhân viên') }}</small></span>
+            {{ icon('chevron', 15) }}
+          </summary>
+          <div class="account-actions">
+            <a href="{{ url_for('auth.password') }}">{{ icon('key', 17) }} Đổi mật khẩu</a>
+            <form method="post" action="{{ url_for('auth.logout') }}" data-loading-label="Đang đăng xuất">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">{{ icon('log-out', 17) }} Đăng xuất</button>
+            </form>
+          </div>
+        </details>
+        <button class="btn nav-toggle" type="button" aria-label="Mở điều hướng" aria-controls="main-navigation"
+                aria-expanded="false" data-mobile-navigation hidden>{{ icon('menu') }}</button>
+      </div>
+      {% elif request.endpoint != 'auth.login' %}
+      <a class="btn btn-outline-primary" href="{{ url_for('auth.login') }}">Đăng nhập</a>
+      {% endif %}
+    </div>
+  </header>
+  <div class="workspace">
+    {% if current_user.is_authenticated %}
+      <aside class="sidebar" id="main-navigation">
+        <div class="sidebar-brand">{{ brand() }}</div>
+        <nav class="nav flex-column" aria-label="Không gian làm việc">
+          {% set classroom_nav = current_user.role == 'admin' and (not config.LEGACY_EMPLOYEE_MODE or (current_user.organization_id is not none and not current_user.is_super_admin)) %}
+          {% if classroom_nav %}
+          {% set items = [('classroom.overview','dashboard','Tổng quan'), ('classroom.start','clock','Điểm danh'),
+            ('classroom.students','users','Danh sách sinh viên'), ('classroom.student_form','plus','Đăng ký sinh viên'),
+            ('classroom.history','history','Lịch sử điểm danh'), ('classroom.reports','chart','Thống kê và báo cáo'),
+            ('classroom.settings','clock','Cài đặt')] %}
+          {% else %}
+          {% set items = [('dashboard.index', 'dashboard', 'Tổng quan')] %}
+          {% if current_user.role == 'employee' %}{% set items = items + [('attendance.index', 'clock', 'Chấm công')] %}{% endif %}
+          {% set items = items + [('history.index', 'history', 'Lịch sử')] %}
+          {% if current_user.role == 'admin' %}{% set items = items + [('admin.index', 'users', 'Quản trị')] %}{% endif %}
+          {% endif %}
+          {% if current_user.is_super_admin %}
+            {% set items = items + [('management.index','users','Quản lý tài khoản')] %}
+          {% endif %}
+          {% for endpoint, symbol, label in items %}
+            {% set active = (request.endpoint == endpoint if area == 'classroom' else area == endpoint.split('.')[0]) or (area == 'faces' and endpoint == 'admin.index') %}
+            <a href="{{ url_for(endpoint) }}" class="nav-link{% if active %} active{% endif %}"{% if active %} aria-current="{{ 'page' if request.endpoint == endpoint else 'location' }}"{% endif %}>
+              {{ icon(symbol, 19) }}<span>{{ label }}</span>
+            </a>
+          {% endfor %}
+          {% if classroom_nav %}
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-link w-100 text-start">{{ icon('log-out', 19) }}<span>Đăng xuất</span></button>
+          </form>
+          {% endif %}
+        </nav>
+      </aside>
+    {% endif %}
+    <main class="content" id="main-content" tabindex="-1">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <aside class="toast-stack" data-toast-stack aria-label="Thông báo">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="ui-toast" data-tone="{{ category if category in ['danger', 'success'] else 'info' }}">
+        <p role="{{ 'alert' if category == 'danger' else 'status' }}">{{ message }}</p>
+        <button type="button" aria-label="Đóng thông báo" data-toast-close hidden>{{ icon('close', 18) }}</button>
+      </div>
+    {% endfor %}
+  </aside>
+  <dialog class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description" data-confirm-dialog>
+    <form method="dialog">
+      <span class="dialog-icon">{{ icon('alert', 23) }}</span>
+      <h2 id="confirm-title">Xác nhận thao tác</h2>
+      <p id="confirm-description" data-confirm-description></p>
+      <div class="dialog-actions">
+        <button class="btn btn-outline-secondary" value="cancel" autofocus>Hủy</button>
+        <button class="btn btn-primary" value="confirm" data-confirm-button>Xác nhận</button>
+      </div>
+    </form>
+  </dialog>
+  {% if current_user.is_authenticated %}
+  <script src="{{ url_for('static', filename='js/session.js') }}" defer></script>
+  {% endif %}
+</body>
+</html>

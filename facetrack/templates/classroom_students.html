@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "classroom_student_actions.html" import soft_delete with context %}
+{% block content %}
+<div class="report-heading"><h1>{{ 'Thùng rác sinh viên' if trash else 'Danh sách sinh viên' }}</h1>
+  {% if not trash %}<a class="btn btn-primary" href="{{ url_for('classroom.student_form') }}">Thêm sinh viên</a>{% endif %}
+</div>
+<nav class="nav nav-pills mb-3" aria-label="Hồ sơ sinh viên">
+  <a class="nav-link{% if not trash %} active{% endif %}" href="{{ url_for('classroom.students') }}">Danh sách</a>
+  <a class="nav-link{% if trash %} active{% endif %}" href="{{ url_for('classroom.students', view='trash') }}">{{ icon('trash', 16) }} Thùng rác</a>
+</nav>
+<form method="get" class="report-filter">
+  {% if trash %}<input type="hidden" name="view" value="trash">{% endif %}
+  <label>Tìm theo tên hoặc MSSV<input class="form-control" name="q" value="{{ q }}" maxlength="160"></label>
+  <label>Lớp<select class="form-select" name="class"><option value="">Tất cả</option>
+    {% for label in classes %}<option {% if label == class_name %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select></label>
+  <button class="btn btn-outline-primary">Lọc</button>
+</form>
+<div class="report-card mt-3"><div class="table-responsive"><table class="table">
+  <thead><tr><th>STT</th><th>MSSV</th><th>Họ tên</th><th>Lớp</th>
+    {% if trash %}<th>Thời điểm xóa</th><th>Người xóa</th>{% else %}<th>Khuôn mặt</th><th>Ngày đăng ký</th><th>Trạng thái</th>{% endif %}
+    <th>Thao tác</th></tr></thead>
+  <tbody>{% for student, deleted_by in rows %}<tr>
+    <td>{{ (page - 1) * 30 + loop.index }}</td><td>{{ student.code }}</td><td>{{ student.name }}</td><td>{{ student.class_name }}</td>
+    {% if trash %}
+    <td>{{ student.deleted_at_utc.astimezone(zone).strftime('%d/%m/%Y %H:%M:%S') }}</td><td>{{ deleted_by or '—' }}</td>
+    <td>
+      <form method="post" class="d-inline" action="{{ url_for('classroom.restore_student', student_id=student.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-outline-primary">{{ icon('restore', 16) }} Khôi phục</button>
+      </form>
+      <a class="btn btn-sm btn-outline-danger" href="{{ url_for('classroom.purge_student', student_id=student.id) }}">{{ icon('trash', 16) }} Xóa vĩnh viễn</a>
+    </td>
+    {% else %}
+    <td>{{ 'Đã đăng ký' if student.face_revision else 'Chưa đăng ký' }}</td><td>{{ student.registered_on.strftime('%d/%m/%Y') }}</td>
+    <td>{{ 'Hoạt động' if student.active else 'Đã vô hiệu hóa' }}</td>
+    <td><a href="{{ url_for('classroom.student_form', student_id=student.id) }}">Sửa</a>
+      <a class="ms-2" href="{{ url_for('classroom.enroll', student_id=student.id) }}">Khuôn mặt</a>
+      <a class="ms-2 me-2" href="{{ url_for('classroom.history', student_id=student.id) }}">Lịch sử</a>{{ soft_delete(student) }}</td>
+    {% endif %}
+  </tr>{% else %}<tr><td colspan="{{ 7 if trash else 8 }}">{{ 'Thùng rác không có kết quả phù hợp.' if trash else 'Không tìm thấy sinh viên.' }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% set filters = {'class':class_name, 'view': 'trash' if trash else None} %}
+{% if page > 1 %}<a href="{{ url_for('classroom.students', page=page-1, q=q, **filters) }}">Trang trước</a>{% endif %}
+{% if has_next %}<a class="ms-2" href="{{ url_for('classroom.students', page=page+1, q=q, **filters) }}">Trang sau</a>{% endif %}
+{% if not trash %}<script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>{% endif %}
+{% endblock %}

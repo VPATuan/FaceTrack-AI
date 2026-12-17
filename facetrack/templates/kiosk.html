@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chấm công tại Kiosk · FaceTrack AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/kiosk.css') }}">
+  <script type="module" src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
+</head>
+<body>
+  <main class="kiosk" data-kiosk data-csrf="{{ csrf_token() }}" data-status-url="{{ url_for('kiosk.status') }}">
+    <header>
+      <a class="brand" href="{{ url_for('kiosk.index') }}" aria-label="FaceTrack AI">
+        <span class="mark" aria-hidden="true">FT</span> FaceTrack AI
+      </a>
+      <button type="button" class="secondary" data-fullscreen hidden>Toàn màn hình</button>
+    </header>
+    <section class="clock" aria-label="Giờ Việt Nam">
+      <time data-clock></time>
+      <p data-date></p>
+    </section>
+    {% if device %}
+    <div class="grid">
+      <section class="camera" aria-label="Camera">
+        <video autoplay playsinline muted></video>
+        <div class="guide" aria-hidden="true"></div>
+        <p data-camera-hint>Nhìn thẳng và đặt khuôn mặt trong khung.</p>
+      </section>
+      <section class="controls">
+        <p class="connection" data-connection role="status">Đang kiểm tra kết nối</p>
+        <h1>Chấm công tại Kiosk</h1>
+        <button type="button" class="secondary" data-start>Mở camera</button>
+        <div class="actions">
+          <button type="button" data-action="{{ url_for('kiosk.record', action='check-in') }}" disabled>Check-in</button>
+          <button type="button" data-action="{{ url_for('kiosk.record', action='check-out') }}" disabled>Check-out</button>
+        </div>
+        <div class="result" role="status" aria-live="polite" aria-atomic="true">
+          <strong data-message>Sẵn sàng nhận diện</strong>
+          <p data-person></p>
+          <time data-recorded></time>
+        </div>
+      </section>
+    </div>
+    {% else %}
+    <section class="controls activation">
+      <h1>Kích hoạt thiết bị</h1>
+      <p>Nhập mã dùng một lần do Admin cấp.</p>
+      <form method="post" action="{{ url_for('kiosk.activate') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="code">Mã kích hoạt</label>
+        <input id="code" name="code" required maxlength="32" autocomplete="off" spellcheck="false">
+        <button type="submit">Kích hoạt</button>
+        {% if activation_error %}<p role="alert">{{ activation_error }}</p>{% endif %}
+      </form>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>

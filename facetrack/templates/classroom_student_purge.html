@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="report-heading"><h1>Xóa vĩnh viễn sinh viên</h1></div>
+<form method="post" class="report-card d-grid gap-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="alert alert-danger"><strong>Không thể hoàn tác.</strong> Hồ sơ và mẫu khuôn mặt của
+    <strong>{{ student.name }} ({{ student.code }})</strong> sẽ bị xóa. Báo cáo giữ lịch sử đã gỡ tên và MSSV.</p>
+  {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+  <label>Nhập lại MSSV<input class="form-control" name="code" autocomplete="off" maxlength="40" required></label>
+  <label>Mật khẩu của bạn<input class="form-control" type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('classroom.students', view='trash') }}">Hủy</a>
+    <button class="btn btn-danger" type="submit">Xóa vĩnh viễn</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,6 @@
+<nav class="nav nav-pills gap-1 mb-4" aria-label="Điều hướng quản trị">
+  {% for endpoint, label in [('admin.index', 'Nhân viên'), ('kiosk.manage', 'Kiosk'), ('admin.work_schedule_page', 'Lịch làm việc'), ('admin.audit_log', 'Nhật ký'), ('history.index', 'Báo cáo'), ('dashboard.index', 'Tổng quan')] %}
+    <a class="nav-link{% if request.endpoint == endpoint %} active{% endif %}"
+       href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>

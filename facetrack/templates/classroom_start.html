@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Điểm danh tập trung</h1>
+<section class="report-card">
+  <p>Ngày {{ today.strftime('%d/%m/%Y') }}. Giờ mặc định cho buổi mới {{ times[0].strftime('%H:%M') }}–{{ times[1].strftime('%H:%M') }}.</p>
+  <p>Khi mở máy điểm danh, phiên này sẽ khóa quyền quản trị. Cần nhập lại mật khẩu để quay về trang quản lý.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary">Mở máy điểm danh</button>
+  </form>
+</section>
+{% endblock %}

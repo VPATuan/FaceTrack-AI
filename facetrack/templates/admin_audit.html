@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký quản trị · FaceTrack AI{% endblock %}
+{% block content %}
+{% include "admin_nav.html" %}
+<h1 class="h2 mb-3">Nhật ký quản trị</h1>
+<section class="report-card">
+  {% if page["items"] %}<div class="table-responsive">
+    <table class="table report-table align-middle">
+      <thead><tr><th scope="col">Thời điểm (Việt Nam)</th><th scope="col">Admin</th><th scope="col">Thao tác</th><th scope="col">Đối tượng</th></tr></thead>
+      <tbody>
+      {% for item in page["items"] %}
+        <tr><td><time datetime="{{ item.created_at }}">{{ item.created_at[:10] }} · {{ item.created_at[11:19] }}</time></td>
+          <td>{{ item.actor }}</td><td>{{ item.label }}</td><td>{{ item.target }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>{% else %}<p class="mb-0">Chưa có thao tác quản trị.</p>{% endif %}
+  <nav class="d-flex gap-3" aria-label="Phân trang nhật ký">
+    {% if page.number > 1 %}<a href="{{ url_for('admin.audit_log', page=page.number-1) }}">Trang trước</a>{% endif %}
+    {% if page.has_next %}<a href="{{ url_for('admin.audit_log', page=page.number+1) }}">Trang sau</a>{% endif %}
+  </nav>
+</section>
+{% endblock %}

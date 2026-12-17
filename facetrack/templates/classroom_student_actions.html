@@ -1,0 +1,8 @@
+{% from "icons.html" import icon %}
+{% macro soft_delete(student) %}
+<form method="post" action="{{ url_for('classroom.delete_student', student_id=student.id) }}" class="d-inline"
+      data-confirm="Chuyển {{ student.name }} (MSSV {{ student.code }}) vào Thùng rác? Có thể khôi phục hồ sơ và mẫu khuôn mặt sau." data-destructive="true">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-sm btn-outline-danger" type="submit">{{ icon('trash', 16) }} Xóa</button>
+</form>
+{% endmacro %}

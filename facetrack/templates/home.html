@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Chấm công với FaceTrack AI</h1>
+    <p>Truy cập không gian làm việc để xem lịch sử và quản trị chấm công.</p>
+    {% if current_user.is_authenticated %}
+      <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Mở Dashboard</a>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Đăng nhập</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

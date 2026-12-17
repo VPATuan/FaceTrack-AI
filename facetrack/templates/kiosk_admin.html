@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Quản lý Kiosk · FaceTrack AI{% endblock %}
+{% block content %}
+{% include "admin_nav.html" %}
+<h1>Quản lý Kiosk</h1>
+<section class="panel mb-3">
+  <h2 class="h5">Cấp quyền thiết bị</h2>
+  <p>Mở <a href="{{ url_for('kiosk.index') }}">Kiosk</a> trên thiết bị cần cấp quyền. Mã chỉ dùng một lần trong 10 phút. Quyền thiết bị có hiệu lực tối đa 30 ngày.</p>
+  {% if code %}<p class="alert alert-success">Mã kích hoạt <code>{{ code }}</code></p>{% endif %}
+  <form method="post" action="{{ url_for('kiosk.create_device') }}" class="d-flex flex-wrap align-items-end gap-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Tên thiết bị<input class="form-control" name="label" maxlength="80" required></label>
+    <button class="btn btn-primary">Cấp mã</button>
+  </form>
+  <div class="table-responsive mt-3"><table class="table">
+    <thead><tr><th>Thiết bị</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <tbody>{% for device in devices %}<tr>
+      <td>{{ device.label }}</td>
+      <td>{% if device.revoked_at %}Đã thu hồi{% elif device.expires_at <= now or (not device.token_digest and device.pairing_expires_at <= now) %}Hết hạn{% elif device.token_digest %}Đã kích hoạt{% else %}Chờ kích hoạt{% endif %}</td>
+      <td>{% if not device.revoked_at %}<form method="post" action="{{ url_for('kiosk.revoke_device', device_id=device.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-danger btn-sm">Thu hồi quyền</button>
+      </form>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="3">Chưa có thiết bị.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="panel">
+  <h2 class="h5">Nhân viên không có tài khoản Portal</h2>
+  <form class="row g-3 mb-3" method="post" action="{{ url_for('kiosk.create_employee') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="col-md-6">Họ và tên<input class="form-control" name="display_name" maxlength="160" required></label>
+    <label class="col-md-6">Mã nhân viên<input class="form-control" name="employee_code" maxlength="40" required></label>
+    <label class="col-md-6">Phòng ban<input class="form-control" name="department" maxlength="120" required></label>
+    <label class="col-md-6">Liên hệ (tùy chọn)<input class="form-control" name="contact" maxlength="160"></label>
+    <label class="col-md-6">Ngày bắt đầu làm việc<input class="form-control" name="start_date" type="date" required></label>
+    <div class="col-12"><button class="btn btn-primary">Tạo hồ sơ và đăng ký khuôn mặt</button></div>
+  </form>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Họ và tên</th><th>Mã</th><th>Phòng ban</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <tbody>{% for employee in employees %}<tr>
+      <td>{{ employee.display_name }}</td><td>{{ employee.employee_code }}</td><td>{{ employee.department }}</td>
+      <td>{{ 'Được phép chấm công' if employee.kiosk_enabled else 'Tạm khóa chấm công' }}</td>
+      <td><a href="{{ url_for('faces.enrollment_page', employee_id=employee.id) }}">Quản lý khuôn mặt</a>
+        <a href="{{ url_for('history.index', employee_id=employee.id) }}">Lịch sử</a>
+        <form method="post" action="{{ url_for('kiosk.employee_status', employee_id=employee.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline-secondary btn-sm" name="enabled" value="{{ 'no' if employee.kiosk_enabled else 'yes' }}">
+            {{ 'Khóa chấm công' if employee.kiosk_enabled else 'Mở chấm công' }}
+          </button>
+        </form>
+      </td>
+    </tr>{% else %}<tr><td colspan="5">Chưa có hồ sơ.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

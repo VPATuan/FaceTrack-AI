@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon, empty_state %}
+{% block title %}Quản trị · FaceTrack AI{% endblock %}
+{% macro field(label, name, value='', type='text', limit=160, required=true) %}
+<label class="form-label d-block">{{ label }}
+  <input class="form-control" name="{{ name }}" type="{{ type }}" value="{{ value }}" maxlength="{{ limit }}"{% if type == 'password' %} autocomplete="new-password" minlength="12"{% endif %}{% if required %} required{% endif %}>
+</label>
+{% endmacro %}
+{% block content %}
+{% include "admin_nav.html" %}
+<div class="report-heading mb-3">
+  <h1>Quản lý nhân viên</h1>
+  <form class="report-filter" method="get" action="{{ url_for('admin.index') }}" role="search">
+    <label>Tìm nhân viên<input type="search" class="form-control" name="q" maxlength="160" value="{{ page.q }}" placeholder="Tên, mã hoặc username"></label>
+    <button class="btn btn-outline-primary" type="submit">{{ icon('search', 18) }} Tìm kiếm</button>
+    {% if page.q %}<a class="btn btn-outline-secondary" href="{{ url_for('admin.index') }}">Bỏ lọc</a>{% endif %}
+  </form>
+</div>
+<details class="report-card mb-3">
+  <summary class="fw-semibold">{{ icon('plus', 18) }} Thêm nhân viên</summary>
+  <form method="post" action="{{ url_for('admin.create_user') }}" class="row g-3 mt-1" data-loading-label="Đang tạo tài khoản">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="q" value="{{ page.q }}">
+    <div class="col-md-6">{{ field('Tên đăng nhập', 'username', limit=80) }}</div>
+    <div class="col-md-6">{{ field('Mật khẩu tạm', 'password', type='password', limit=128) }}</div>
+    <div class="col-md-6">{{ field('Họ tên', 'display_name') }}</div>
+    <div class="col-md-3">{{ field('Mã nhân viên', 'employee_code', limit=40) }}</div>
+    <div class="col-md-3">{{ field('Ngày bắt đầu', 'start_date', type='date') }}</div>
+    <div class="col-md-6">{{ field('Phòng ban', 'department', limit=120, required=false) }}</div>
+    <div class="col-md-6">{{ field('Liên hệ', 'contact', required=false) }}</div>
+    <div><button class="btn btn-primary" type="submit">Tạo tài khoản</button></div>
+  </form>
+</details>
+<section class="report-card" aria-label="Danh sách nhân viên">
+{% if page.rows %}
+<div class="table-responsive" tabindex="0" role="region" aria-label="Cuộn để xem danh sách nhân viên">
+  <table class="table report-table admin-table align-middle mb-0">
+    <thead><tr><th scope="col">Nhân viên</th><th scope="col">Mã nhân viên</th><th scope="col">Tài khoản</th><th scope="col">Khuôn mặt</th><th scope="col">Thao tác</th></tr></thead>
+    {% for user, employee, registered in page.rows %}
+    <tbody>
+      <tr>
+        <th scope="row">{{ employee.display_name }}<small class="fw-normal text-secondary d-block">{{ user.username_normalized }}</small></th>
+        <td>{{ employee.employee_code }}</td>
+        <td><span class="status-pill {{ 'tone-full' if user.is_active else 'tone-muted' }}">{{ 'Hoạt động' if user.is_active else 'Đã khóa' }}</span></td>
+        <td><span class="status-pill {{ 'tone-full' if registered else 'tone-muted' }}">{{ 'Đã đăng ký khuôn mặt' if registered else 'Chưa đăng ký khuôn mặt' }}</span></td>
+        <td><div class="admin-actions">
+          <button class="btn btn-sm btn-outline-primary" type="button" data-disclosure aria-controls="employee-editor-{{ user.id }}"
+                  aria-expanded="false" aria-label="Chỉnh sửa {{ employee.display_name }}">{{ icon('edit', 16) }} Sửa</button>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('faces.enrollment_page', employee_id=employee.id) }}"
+             aria-label="Quản lý mẫu khuôn mặt của {{ employee.display_name }}">{{ icon('brand', 16) }} Khuôn mặt</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('history.index', employee_id=employee.id) }}"
+             aria-label="Lịch sử và Excel của {{ employee.display_name }}">{{ icon('history', 16) }} Lịch sử</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('dashboard.index', employee_id=employee.id) }}"
+             aria-label="Thống kê của {{ employee.display_name }}">{{ icon('chart', 16) }} Thống kê</a>
+        </div></td>
+      </tr>
+      <tr class="admin-edit-row" id="employee-editor-{{ user.id }}" hidden>
+        <td colspan="5">
+          <div class="admin-edit-grid">
+            <form method="post" action="{{ url_for('admin.update_user_form', user_id=user.id) }}"
+                  data-current-active="{{ 'true' if user.is_active else 'false' }}" data-current-username="{{ user.username_normalized }}"
+                  data-loading-label="Đang lưu">
+              <h2 class="h6">Hồ sơ {{ employee.display_name }}</h2>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="q" value="{{ page.q }}">
+              {{ field('Tên đăng nhập', 'username', user.username_normalized, limit=80) }}
+              {{ field('Họ tên', 'display_name', employee.display_name) }}
+              {{ field('Mã nhân viên', 'employee_code', employee.employee_code, limit=40) }}
+              {{ field('Ngày bắt đầu', 'start_date', employee.start_date.isoformat(), type='date') }}
+              {{ field('Phòng ban', 'department', employee.department or '', limit=120, required=false) }}
+              {{ field('Liên hệ', 'contact', employee.contact or '', required=false) }}
+              <label class="form-check mb-3"><input class="form-check-input" type="checkbox" name="is_active"{% if user.is_active %} checked{% endif %}> Cho phép đăng nhập</label>
+              <button class="btn btn-primary" type="submit">Lưu thay đổi</button>
+            </form>
+            <form method="post" action="{{ url_for('admin.reset_password', user_id=user.id) }}"
+                  data-confirm="Đặt lại mật khẩu và đăng xuất nhân viên khỏi phiên hiện tại?"
+                  data-destructive="true" data-loading-label="Đang đặt lại">
+              <h2 class="h6">Đặt lại mật khẩu</h2>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="q" value="{{ page.q }}">
+              {{ field('Mật khẩu tạm mới', 'password', type='password', limit=128) }}
+              <button class="btn btn-outline-secondary" type="submit">{{ icon('key', 17) }} Đặt lại mật khẩu</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+{{ empty_state('users', 'Không tìm thấy nhân viên phù hợp' if page.q else 'Chưa có tài khoản nhân viên', 'Thử từ khóa khác.' if page.q else 'Thêm nhân viên để bắt đầu đăng ký khuôn mặt.') }}
+{% endif %}
+{% if page.number > 1 or page.has_next %}
+<nav class="d-flex gap-3 mt-3" aria-label="Trang nhân viên">
+  {% if page.number > 1 %}<a href="{{ url_for('admin.index', page=page.number-1, q=page.q) }}">Trang trước</a>{% endif %}
+  <span>Trang {{ page.number }}</span>
+  {% if page.has_next %}<a href="{{ url_for('admin.index', page=page.number+1, q=page.q) }}">Trang sau</a>{% endif %}
+</nav>
+{% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+{% endblock %}

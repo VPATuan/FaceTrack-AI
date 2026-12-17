@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon, empty_state %}
+{% block title %}Chấm công · FaceTrack AI{% endblock %}
+{% block content %}
+<div class="report-heading mb-4">
+  <h1>Chấm công</h1>
+  <div class="text-end">
+    <time class="attendance-clock" data-clock>--:--:--</time>
+    <span class="small text-secondary d-block">Giờ Việt Nam</span>
+  </div>
+</div>
+{% if employee %}
+<div class="face-layout" data-face-camera data-mode="attendance" data-enrolled="{{ enrolled | tojson }}"
+     data-today-url="{{ url_for('attendance.today') }}" data-summary='{{ summary | tojson }}'
+     data-csrf="{{ csrf_token() }}">
+  {% include "camera_panel.html" %}
+  <section class="panel face-summary">
+    <h2 class="h5">{{ employee.display_name }}</h2>
+    <p class="text-secondary">{{ employee.employee_code }}</p>
+    <dl class="face-metrics">
+      <div><dt>Trạng thái hôm nay</dt><dd><span class="status-pill tone-muted" data-attendance-status>{{ summary.labels | join(' · ') }}</span></dd></div>
+      <div><dt>Check-in / Check-out</dt><dd class="face-score"><span data-check-in-time>—</span> / <span data-check-out-time>—</span></dd></div>
+      <div><dt>Thời gian làm việc</dt><dd data-worked-time>—</dd></div>
+      <div><dt>Đi muộn / về sớm</dt><dd data-attendance-deviation>—</dd></div>
+      <div><dt>Xác minh khuôn mặt</dt><dd><span class="status-pill tone-muted" data-face-status>Chưa xác minh</span></dd></div>
+      <div><dt>Điểm tương đồng</dt><dd class="face-score" data-face-score>—</dd></div>
+    </dl>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-primary flex-fill" data-attendance-action="check-in"
+              data-url="{{ url_for('attendance.record', action='check-in') }}" disabled>{{ icon('log-in', 20) }} Check-in</button>
+      <button type="button" class="btn btn-outline-primary flex-fill" data-attendance-action="check-out"
+              data-url="{{ url_for('attendance.record', action='check-out') }}" disabled>{{ icon('log-out', 20) }} Check-out</button>
+    </div>
+    {% if not enrolled %}<p class="alert alert-warning mt-3 mb-0">Hãy liên hệ Admin để đăng ký mẫu khuôn mặt.</p>{% endif %}
+    <p class="face-feedback mt-2 mb-0" data-face-message role="status" aria-live="polite"></p>
+  </section>
+</div>
+<p class="small text-secondary mt-3">Chưa có Liveness Detection. Ảnh hoặc video phát lại có thể đánh lừa hệ thống.</p>
+{% else %}
+<div class="report-card">{{ empty_state('users', 'Chưa có hồ sơ nhân viên', 'Hãy liên hệ Admin để cập nhật hồ sơ.') }}</div>
+{% endif %}
+<script src="{{ url_for('static', filename='js/face-camera.js') }}" type="module"></script>
+{% endblock %}

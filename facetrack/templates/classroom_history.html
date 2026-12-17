@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Lịch sử điểm danh</h1>
+<form class="report-filter" method="get">
+  <label>Ngày<input type="date" class="form-control" name="on" value="{{ request.args.get('on','') }}"></label>
+  <label>Tháng (khi không chọn ngày)<input type="month" class="form-control" name="month" value="{{ request.args.get('month','') }}"></label>
+  <label>Lớp<select class="form-select" name="class"><option value="">Tất cả</option>
+    {% for label in classes %}<option {% if label == request.args.get('class') %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+  <label>Sinh viên<select class="form-select" name="student_id"><option value="">Tất cả</option>
+    {% for id, code, name in students %}<option value="{{ id }}" {% if id|string == request.args.get('student_id') %}selected{% endif %}>{{ code }} · {{ name }}</option>{% endfor %}</select></label>
+  <button class="btn btn-primary">Lọc</button>
+  <button class="btn btn-outline-primary" formaction="{{ url_for('classroom.export') }}">Xuất Excel</button>
+</form>
+<div class="report-card mt-3"><div class="table-responsive"><table class="table">
+  <thead><tr><th>Ngày</th><th>MSSV</th><th>Họ tên</th><th>Lớp</th><th>Giờ điểm danh</th><th>Trạng thái</th></tr></thead>
+  <tbody>{% for mark, day in rows %}<tr>
+    <td>{{ mark.day.strftime('%d/%m/%Y') }}</td><td>{{ mark.code or '—' }}</td><td>{{ mark.name or 'Đã gỡ định danh' }}</td><td>{{ mark.class_name }}</td>
+    <td>{{ mark.marked_at.astimezone(now.tzinfo).strftime('%H:%M:%S') if mark.marked_at else '—' }}</td><td>{{ mark_status(mark, day, now) }}</td>
+  </tr>{% else %}<tr><td colspan="6">Chưa có dữ liệu cho bộ lọc này.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% set filter_args = request.args.to_dict() %}
+{% if page > 1 or has_next %}
+  <form class="d-flex gap-2 mt-2" method="get">
+    {% for key, value in filter_args.items() if key != 'page' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    {% if page > 1 %}<button class="btn btn-outline-secondary" name="page" value="{{ page-1 }}">Trang trước</button>{% endif %}
+    {% if has_next %}<button class="btn btn-outline-secondary" name="page" value="{{ page+1 }}">Trang sau</button>{% endif %}
+  </form>
+{% endif %}
+{% endblock %}

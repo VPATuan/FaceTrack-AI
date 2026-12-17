@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Đăng ký khuôn mặt · FaceTrack AI{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.index') }}">Quay lại Quản trị</a>
+<h1 class="h2 mt-3 mb-4">Đăng ký khuôn mặt</h1>
+<div class="face-layout" data-face-camera data-mode="enroll" data-sample-count="{{ sample_count }}"
+     data-url="{{ url_for('faces.face_profile', employee_id=employee.id) }}" data-csrf="{{ csrf_token() }}">
+  {% include "camera_panel.html" %}
+  <section class="panel face-summary">
+    <h2 class="h5">{{ employee.display_name }}</h2>
+    <p class="text-secondary">{{ employee.employee_code }}</p>
+    <p class="status-pill {{ 'tone-full' if profile else 'tone-muted' }}" data-face-status>{{ 'Đã có mẫu khuôn mặt' if profile else 'Chưa có mẫu khuôn mặt' }}</p>
+    <p>Kiểm tra đúng nhân viên trước camera. Chụp {{ sample_count }} ảnh riêng ở các góc nhẹ khác nhau.</p>
+    <label class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" data-kiosk-consent {% if profile and profile.kiosk_consent_at_utc %}checked{% endif %}>
+      <span class="form-check-label">Tôi xác nhận nhân viên đã đồng ý đăng ký mẫu sinh trắc học để chấm công tại Kiosk.</span>
+    </label>
+    <p class="fw-semibold" data-sample-progress>0 / {{ sample_count }} ảnh</p>
+    <div class="d-grid gap-2">
+      <button type="button" class="btn btn-outline-primary" data-face-capture disabled>Chụp mẫu</button>
+      <button type="button" class="btn btn-primary" data-face-submit disabled>Lưu mẫu</button>
+      <button type="button" class="btn btn-outline-secondary" data-face-clear disabled>Chụp lại</button>
+      <button type="button" class="btn btn-outline-danger" data-face-revoke {% if not profile %}disabled{% endif %}>Thu hồi mẫu hiện tại</button>
+    </div>
+    <p class="face-feedback mt-3 mb-0" data-face-message role="status" aria-live="polite"></p>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='js/face-camera.js') }}" type="module"></script>
+{% endblock %}

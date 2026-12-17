@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% macro org_selector(organizations, selected) %}
+<label>Đơn vị<select name="organization_id" class="form-select" required>
+  {% for org in organizations %}<option value="{{ org.id }}" {% if org.id == selected %}selected{% endif %}>{{ org.name }}</option>{% endfor %}
+</select></label>
+{% endmacro %}
+{% macro password_fields() %}
+<label>Mật khẩu<input type="password" name="password" class="form-control" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<label>Xác nhận mật khẩu<input type="password" name="confirm_password" class="form-control" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<small>12–128 ký tự, có chữ, số và ký tự đặc biệt.</small>
+<label><input type="checkbox" name="must_change_password" checked> Yêu cầu đổi mật khẩu khi đăng nhập</label>
+{% endmacro %}
+{% block content %}
+<div class="report-heading"><h1>Quản lý tài khoản</h1><a class="btn btn-primary" href="#new-account">Tạo tài khoản</a></div>
+<div class="row g-3 mb-3">
+  {% for label, count in [('Tổng tài khoản', active_count + locked_count), ('Đang hoạt động', active_count), ('Đã khóa', locked_count)] %}
+  <div class="col"><section class="report-card"><h2 class="h6">{{ label }}</h2><strong class="fs-3">{{ count }}</strong></section></div>
+  {% endfor %}
+</div>
+<section id="organizations" class="report-card mb-3">
+  <h2 class="h5">Đơn vị</h2>
+  <div class="d-flex flex-wrap gap-3">
+    <form class="report-filter" method="post" action="{{ url_for('management.select_organization') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ org_selector(organizations, selected_org) }}
+      <button class="btn btn-primary">Mở đơn vị</button>
+    </form>
+    <form class="report-filter" method="post" action="{{ url_for('management.organization') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Tên đơn vị mới<input class="form-control" name="name" maxlength="120" required></label>
+      <button class="btn btn-outline-primary">Tạo đơn vị</button>
+    </form>
+  </div>
+</section>
+<section class="report-card mb-3" id="new-account">
+  <h2 class="h5">Tạo tài khoản Admin</h2>
+  <form class="d-grid gap-2" method="post" action="{{ url_for('management.create') }}" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username<input class="form-control" name="username" minlength="3" maxlength="80" required></label>
+    <label>Họ tên người quản lý<input class="form-control" name="display_name" maxlength="160" required></label>
+    {{ org_selector(organizations, selected_org) }}
+    {{ password_fields() }}
+    <label><input type="checkbox" name="active" checked> Tài khoản hoạt động</label>
+    <div><button class="btn btn-primary">Tạo tài khoản</button></div>
+  </form>
+</section>
+<form class="report-filter mb-3" method="get">
+  <label>Tìm theo username, tên hoặc đơn vị<input class="form-control" name="q" value="{{ q }}" maxlength="160"></label>
+  <label>Trạng thái<select name="status" class="form-select">
+    {% for value, label in [('', 'Tất cả'), ('active','Đang hoạt động'), ('locked','Đã khóa')] %}
+      <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select></label>
+  <button class="btn btn-outline-primary">Tìm</button>
+</form>
+<div class="report-card"><div class="table-responsive"><table class="table align-middle">
+  <thead><tr><th>ID</th><th>Username</th><th>Họ tên</th><th>Đơn vị</th><th>Vai trò</th><th>Ngày tạo</th>
+    <th>Đăng nhập gần nhất</th><th>Trạng thái</th><th>Phiên</th><th>Thao tác</th></tr></thead>
+  <tbody>{% for user, unit, expires in rows %}<tr>
+    <td>{{ user.id }}</td><td>{{ user.username_normalized }}</td><td>{{ user.display_name or '—' }}</td><td>{{ unit or '—' }}</td>
+    <td>{{ 'Super Admin' if user.is_super_admin else 'Admin' }}</td>
+    <td>{{ user.created_at_utc.astimezone(zone).strftime('%d/%m/%Y') }}</td>
+    <td>{{ user.last_login_utc.astimezone(zone).strftime('%d/%m/%Y %H:%M') if user.last_login_utc else '—' }}</td>
+    <td>{{ 'Hoạt động' if user.is_active else 'Đã khóa' }}</td><td>{{ 'Đang hiệu lực' if user.is_active and expires and expires > now else 'Không có' }}</td>
+    <td>{% if user.is_super_admin %}Chủ hệ thống{% else %}
+      <details><summary>Quản lý</summary>
+        <form class="d-grid gap-2 py-2" method="post" action="{{ url_for('management.edit', user_id=user.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Username<input class="form-control" name="username" value="{{ user.username_normalized }}" maxlength="80" required></label>
+          <label>Họ tên<input class="form-control" name="display_name" value="{{ user.display_name or '' }}" maxlength="160" required></label>
+          {{ org_selector(organizations, user.organization_id) }}
+          <button class="btn btn-outline-primary btn-sm">Lưu thông tin</button>
+        </form>
+        <form class="d-grid gap-2 py-2" method="post" action="{{ url_for('management.password', user_id=user.id) }}" data-confirm="Đặt lại mật khẩu và thu hồi phiên hiện tại?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {{ password_fields() }}
+          <button class="btn btn-outline-primary btn-sm">Đặt lại mật khẩu</button>
+        </form>
+        {% for action, label in ([('lock','Khóa tài khoản')] if user.is_active else [('unlock','Mở khóa')]) + [('revoke','Thu hồi phiên')] %}
+        <form method="post" class="py-1" action="{{ url_for('management.action', user_id=user.id, action=action) }}" data-confirm="{{ label }}?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-outline-secondary btn-sm">{{ label }}</button>
+        </form>
+        {% endfor %}
+      </details>
+    {% endif %}</td>
+  </tr>{% else %}<tr><td colspan="10">Không tìm thấy tài khoản.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% if page > 1 %}<a href="{{ url_for('management.index', page=page-1, q=q, status=status) }}">Trang trước</a>{% endif %}
+{% if has_next %}<a class="ms-2" href="{{ url_for('management.index', page=page+1, q=q, status=status) }}">Trang sau</a>{% endif %}
+{% endblock %}

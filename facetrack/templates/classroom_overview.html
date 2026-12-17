@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="report-heading"><h1>{{ 'Thống kê và báo cáo' if request.endpoint == 'classroom.reports' else 'Tổng quan điểm danh' }}</h1>
+  <a class="btn btn-primary" href="{{ url_for('classroom.start') }}">Mở điểm danh</a></div>
+<p>Đơn vị <strong>{{ g.organization.name }}</strong>{% if current_user.is_super_admin %} · <a href="{{ url_for('management.index') }}#organizations">Đổi đơn vị</a>{% endif %}</p>
+{% if not opened %}<p class="text-secondary">Chưa mở điểm danh hôm nay. Số liệu trong ngày sẽ có khi mở buổi.</p>{% endif %}
+<div class="row g-3 my-2">
+  {% for label, value in [('Tổng số sinh viên', total), ('Đã đăng ký khuôn mặt', registered),
+    ('Có mặt hôm nay',counts['Có mặt'] + counts['Đi muộn']), ('Chưa điểm danh',counts['Chưa điểm danh']),
+    ('Đi muộn',counts['Đi muộn']), ('Vắng mặt',counts['Vắng mặt']), ('Chuyên cần tháng', (rate|string + '%') if rate is not none else '—')] %}
+  <div class="col-6 col-lg-3"><section class="report-card h-100"><h2 class="h6">{{ label }}</h2><strong class="fs-3">{{ value }}</strong></section></div>
+  {% endfor %}
+</div>
+<p class="text-secondary">Chuyên cần tính bằng lượt có mặt chia cho lượt dự kiến của các buổi trong tháng đã kết thúc.</p>
+<div class="report-chart-grid">
+  {% for title, key in [('Lượt có mặt theo ngày trong tháng', 'daily'), ('Lượt có mặt theo tháng trong năm', 'monthly')] %}
+  <section class="report-card"><h2 class="h5">{{ title }}</h2>
+    <canvas data-classroom-chart="{{ key }}" role="img" aria-label="{{ title }}"></canvas></section>
+  {% endfor %}
+</div>
+<a class="btn btn-outline-primary mt-3" href="{{ url_for('classroom.history') }}">Xem lịch sử và xuất Excel</a>
+<script id="classroom-chart-data" type="application/json">{{ {'daily':daily, 'monthly':monthly}|tojson }}</script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/classroom-charts.js') }}" defer></script>
+{% endblock %}

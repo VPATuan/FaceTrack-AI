@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Lịch làm việc · FaceTrack AI{% endblock %}
+{% block content %}
+{% include "admin_nav.html" %}
+<h1 class="h2">Lịch làm việc</h1>
+<section class="report-today">
+  <div>
+    <h2 class="h5 mb-1">Đang áp dụng</h2>
+    <p class="mb-0">{{ current.start_local }}–{{ current.end_local }} ·
+      {% if current.lunch_start_local %}Nghỉ {{ current.lunch_start_local }}–{{ current.lunch_end_local }}{% else %}Không có nghỉ trưa{% endif %}
+    </p>
+    <p class="mb-0">{% for day in current.weekdays %}{{ weekday_labels[day] }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  </div>
+</section>
+
+<div class="report-chart-grid mb-4">
+  <section class="report-card">
+    <h2 class="h5">Tạo lịch làm việc</h2>
+    <p class="text-secondary">Lịch mới có hiệu lực từ ngày được chọn theo giờ Việt Nam. Các phiên bản đã lưu giữ nguyên.</p>
+    <form method="post" action="{{ url_for('admin.add_work_schedule') }}" data-confirm="Xác nhận tạo phiên bản lịch làm việc mới?"
+          data-loading-label="Đang lưu lịch">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label">Ngày hiệu lực
+        <input type="date" class="form-control" name="effective_from" min="{{ first_date }}" value="{{ first_date }}" required>
+      </label>
+      <div class="row g-2 mb-3">
+      {% for name, label, needed in [('start_local','Bắt đầu ca',true), ('end_local','Kết thúc ca',true), ('lunch_start_local','Bắt đầu nghỉ trưa',false), ('lunch_end_local','Kết thúc nghỉ trưa',false)] %}
+        <label class="col-6">{{ label }}
+          <input type="time" class="form-control" name="{{ name }}" value="{{ current[name] }}"{% if needed %} required{% endif %}>
+        </label>
+      {% endfor %}
+      </div>
+      <fieldset class="mb-3">
+        <legend class="h6">Ngày làm việc trong tuần</legend>
+        <div class="d-flex flex-wrap gap-2">
+          {% for label in weekday_labels %}<label class="form-check me-2">
+            <input class="form-check-input" type="checkbox" name="weekdays" value="{{ loop.index0 }}"{% if loop.index0 in current.weekdays %} checked{% endif %}> {{ label }}
+          </label>{% endfor %}
+        </div>
+      </fieldset>
+      <button class="btn btn-primary" type="submit">Lưu lịch</button>
+    </form>
+  </section>
+
+  <section class="report-card">
+    <h2 class="h5">Ngày nghỉ ngoại lệ</h2>
+    <form method="post" action="{{ url_for('admin.add_calendar_exception') }}" class="report-filter mb-3"
+          data-confirm="Xác nhận thêm ngày nghỉ cho toàn đơn vị?" data-loading-label="Đang thêm ngày nghỉ">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Ngày nghỉ<input class="form-control" type="date" name="work_date" min="{{ first_date }}" required></label>
+      <label>Tên ngày nghỉ<input class="form-control" type="text" name="label" maxlength="160" required></label>
+      <button class="btn btn-outline-primary" type="submit">Thêm</button>
+    </form>
+    <ul class="list-group list-group-flush">
+    {% for holiday in holidays %}
+      <li class="list-group-item px-0 d-flex flex-wrap justify-content-between gap-2">
+        <span>{{ holiday.work_date.isoformat() }} · {{ holiday.label }}</span>
+        {% if holiday.work_date > today %}
+          <form method="post" action="{{ url_for('admin.remove_calendar_exception', date_value=holiday.work_date.isoformat()) }}"
+                data-confirm="Bỏ ngày nghỉ này khỏi lịch toàn đơn vị?" data-destructive="true" data-loading-label="Đang cập nhật">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-danger btn-sm" type="submit">Bỏ ngày nghỉ</button>
+          </form>
+        {% endif %}
+      </li>
+    {% else %}<li class="list-group-item px-0">Chưa thiết lập ngày nghỉ ngoại lệ.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="report-card">
+  <h2 class="h5">Các phiên bản đã lưu</h2>
+  {% if versions %}<div class="table-responsive">
+    <table class="table report-table mb-0">
+      <thead><tr><th>Ngày hiệu lực</th><th>Giờ làm</th><th>Nghỉ trưa</th><th>Ngày làm việc</th></tr></thead>
+      <tbody>{% for version in versions %}<tr>
+        <th scope="row">{{ version.effective_from }}</th>
+        <td>{{ version.start_local }}–{{ version.end_local }}</td>
+        <td>{{ version.lunch_start_local ~ '–' ~ version.lunch_end_local if version.lunch_start_local else '—' }}</td>
+        <td>{% for day in version.weekdays %}{{ weekday_labels[day] }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>{% else %}<p class="mb-0">Đơn vị đang dùng lịch mặc định.</p>{% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+{% endblock %}

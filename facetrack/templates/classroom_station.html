@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Máy điểm danh lớp học · FaceTrack AI</title>
+  <link rel="icon" href="{{ url_for('static', filename='brand.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/kiosk.css') }}">
+  <script type="module" src="{{ url_for('static', filename='js/kiosk.js') }}"></script>
+</head>
+<body>
+<main class="kiosk" data-kiosk data-classroom data-csrf="{{ csrf_token() }}"
+      data-status-url="{{ url_for('classroom.station_status') }}" data-login-url="{{ url_for('auth.login', reason='session') }}">
+  <header><strong class="brand"><span class="mark">FT</span> FaceTrack AI</strong>
+    <button type="button" class="secondary" data-fullscreen hidden>Toàn màn hình</button></header>
+  <section class="clock" aria-label="Giờ Việt Nam"><time data-clock></time><p data-date></p></section>
+  <div class="grid">
+    <section class="camera" aria-label="Camera">
+      <video autoplay playsinline muted></video><div class="guide" aria-hidden="true"></div>
+      <p data-camera-hint>Đặt một khuôn mặt trong khung.</p>
+    </section>
+    <section class="controls">
+      <p class="connection" data-connection role="status">Đang kiểm tra buổi điểm danh</p>
+      <h1>Điểm danh sinh viên</h1>
+      <button type="button" class="secondary" data-start>Mở camera</button>
+      <div class="actions"><button type="button" data-action="{{ url_for('classroom.mark') }}" disabled>Bắt đầu điểm danh</button></div>
+      <div class="result" role="status" aria-live="polite" aria-atomic="true">
+        <strong data-message>Sẵn sàng nhận diện</strong><p data-person></p><time data-recorded></time>
+      </div>
+      <h2>Đã điểm danh · {{ day.strftime('%d/%m/%Y') }}</h2>
+      <ul class="station-roster" data-people><li>Chưa có lượt điểm danh.</li></ul>
+      <details {% if error %}open{% endif %}><summary>Thoát chế độ điểm danh</summary>
+        <form method="post" action="{{ url_for('classroom.unlock') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="unlock-password">Mật khẩu người quản lý</label>
+          <input id="unlock-password" name="password" type="password" maxlength="128" autocomplete="off" required>
+          <button type="submit">Xác thực</button>
+          {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        </form>
+      </details>
+    </section>
+  </div>
+</main>
+</body>
+</html>

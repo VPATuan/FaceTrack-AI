@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon, empty_state %}
+{% block title %}Lịch sử chấm công · FaceTrack AI{% endblock %}
+{% macro keep_employee() %}
+  {% if selected is not none %}<input type="hidden" name="employee_id" value="{{ selected }}">{% endif %}
+{% endmacro %}
+{% block content %}
+<header class="report-heading">
+  <div>
+    <h1>Lịch sử chấm công</h1>
+    <p class="text-secondary mb-0">{{ period.start.isoformat() }} – {{ period.end.isoformat() }} · Giờ Việt Nam</p>
+  </div>
+  <a class="btn btn-outline-primary" href="{{ url_for('history.export', **filters) }}">{{ icon('download', 19) }} Xuất Excel</a>
+</header>
+<section class="report-card report-filters mt-4" aria-label="Bộ lọc lịch sử">
+  <form method="get" class="report-filter">{{ keep_employee() }}
+    <label>Tháng<input class="form-control" type="month" name="month" value="{{ filters.get('month', calendar_month) }}" required></label>
+    <button class="btn btn-outline-primary" type="submit">Theo tháng</button>
+  </form>
+  <form method="get" class="report-filter">{{ keep_employee() }}
+    <label>Năm<input class="form-control report-year" name="year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ filters.get('year', calendar_month[:4]) }}" required></label>
+    <button class="btn btn-outline-primary" type="submit">Theo năm</button>
+  </form>
+  <form method="get" class="report-filter">{{ keep_employee() }}
+    <label>Từ ngày<input class="form-control" type="date" name="from" value="{{ period.start.isoformat() }}" required></label>
+    <label>Đến ngày<input class="form-control" type="date" name="to" value="{{ period.end.isoformat() }}" required></label>
+    <button class="btn btn-outline-primary" type="submit">Theo khoảng ngày</button>
+  </form>
+  {% if is_admin %}<form method="get" class="report-filter">
+    {% for name, value in filters.items() if name != 'employee_id' %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <label>Nhân viên<select class="form-select" name="employee_id">
+      <option value="">Toàn đơn vị</option>
+      {% for person in choices %}<option value="{{ person.employee.id }}"{% if selected == person.employee.id %} selected{% endif %}>{{ person.employee.display_name }} · {{ person.employee.employee_code }}</option>{% endfor %}
+    </select></label>
+    <button class="btn btn-outline-primary" type="submit">Lọc nhân viên</button>
+  </form>{% endif %}
+</section>
+<section class="report-card mt-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 mb-0">Lịch tháng {{ calendar_month[5:] }}/{{ calendar_month[:4] }}</h2>
+    <nav aria-label="Chuyển tháng" class="d-flex gap-2">
+      {% if nav.previous %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('history.index', **nav.previous) }}">Tháng trước</a>{% endif %}
+      {% if nav.next %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('history.index', **nav.next) }}">Tháng sau</a>{% endif %}
+    </nav>
+  </div>
+  <ul class="calendar-legend list-unstyled">
+    {% for tone, label in [('full','Làm việc đầy đủ'),('exception','Đi muộn hoặc về sớm'),('absent','Vắng mặt'),('missing','Thiếu Check-out'),('muted','Ngày nghỉ hoặc chưa đến'),('open','Đang mở hoặc đã ghi nhận')] %}
+      <li><span class="status-mark tone-{{ tone }}"></span>{{ label }}</li>
+    {% endfor %}
+  </ul>
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Cuộn để xem toàn bộ lịch">
+    <div class="calendar-grid" aria-label="Lịch chấm công">
+      {% for label in ['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ nhật'] %}<span class="calendar-weekday">{{ label }}</span>{% endfor %}
+      {% for cell in cells %}
+        {% if cell %}
+          <div class="calendar-day tone-{{ cell.tone }}">
+            {% if period.start.isoformat() <= cell.date <= period.end.isoformat() %}
+              {% set day_params = {'from': cell.date, 'to': cell.date, 'employee_id': selected} if selected is not none else {'from': cell.date, 'to': cell.date} %}
+              <a href="{{ url_for('history.index', **day_params) }}" aria-label="Xem chi tiết {{ cell.date }}">{{ cell.day }}</a>
+            {% else %}<span>{{ cell.day }}</span>{% endif %}
+            <span class="calendar-status">{{ cell.labels | join(' · ') }}</span>
+          </div>
+        {% else %}<div aria-hidden="true"></div>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="report-card mt-4">
+  <h2 class="h5">Chi tiết chấm công</h2>
+  {% if records %}
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Cuộn để xem bảng chấm công">
+    <table class="table report-table align-middle">
+      <thead><tr><th scope="col">Ngày</th>{% if is_admin %}<th scope="col">Nhân viên</th>{% endif %}
+      <th scope="col">Check-in</th><th scope="col">Check-out</th><th scope="col">Giờ làm thực tế</th>
+      <th scope="col">Phút muộn</th><th scope="col">Phút về sớm</th><th scope="col">Trạng thái</th></tr></thead>
+      <tbody>{% for row in records %}
+        <tr>
+          <th scope="row">{{ row.work_date }}</th>
+          {% if is_admin %}<td>{{ row.employee_name }}<small class="d-block text-secondary">{{ row.employee_code }}</small></td>{% endif %}
+          <td>{{ row.check_in_local[11:19] if row.check_in_local else '—' }}</td>
+          <td>{{ row.check_out_local[11:19] if row.check_out_local else '—' }}</td>
+          <td>{{ ((row.worked_minutes // 60) ~ 'g ' ~ (row.worked_minutes % 60) ~ 'p') if row.worked_minutes is not none else '—' }}</td>
+          <td>{{ row.late_minutes if row.check_in_local else '—' }}</td>
+          <td>{{ row.early_minutes if row.check_out_local else '—' }}</td>
+          <td><span class="status-pill tone-{{ row.tone }}">{{ row.labels | join(' · ') }}</span></td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+    <nav aria-label="Phân trang lịch sử" class="d-flex justify-content-between align-items-center gap-2">
+      {% if page > 1 %}<a href="{{ url_for('history.index', page=page-1, calendar=calendar_month, **filters) }}">Trang trước</a>{% endif %}
+      <span>Trang {{ page }}/{{ pages }}</span>
+      {% if page < pages %}<a href="{{ url_for('history.index', page=page+1, calendar=calendar_month, **filters) }}">Trang sau</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% else %}{{ empty_state('history', 'Không có ngày công trong kỳ này', 'Chọn một tháng hoặc mở rộng khoảng ngày để tìm bản ghi.') }}{% endif %}
+</section>
+{% endblock %}

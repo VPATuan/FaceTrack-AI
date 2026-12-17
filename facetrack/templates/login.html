@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Đăng nhập · FaceTrack AI{% endblock %}
+{% block content %}
+<div class="login-layout">
+  <div class="login-cover">
+    <div class="login-cover-copy">
+      <h2>Chấm công<br>bằng khuôn mặt</h2>
+      <p>Xác minh từ camera trình duyệt và theo dõi lịch sử làm việc trong cùng một nơi.</p>
+    </div>
+    <div class="login-visual" aria-hidden="true">
+      <span class="scan-ring scan-ring-outer"></span><span class="scan-ring"></span>
+      <span class="login-mark"><span></span><span></span><span></span><span></span></span>
+      <span class="login-visual-icon">{{ icon('brand', 68) }}</span>
+    </div>
+  </div>
+  <section class="login-form-panel" aria-labelledby="login-title">
+    <h1 id="login-title">Đăng nhập</h1>
+    <p class="text-secondary mb-4">Sử dụng tài khoản do quản trị viên cấp.</p>
+    {% if error %}<p class="alert alert-danger" role="alert">{{ error }}</p>{% endif %}
+    {% if replaced_message %}<p class="alert alert-warning" role="status">{{ replaced_message }}</p>{% endif %}
+    {% if expired %}<p class="alert alert-info" role="status">Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập.</p>{% endif %}
+    <form method="post" action="{{ url_for('auth.login') }}" data-loading-label="Đang đăng nhập">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="username" class="form-label">Tên đăng nhập</label>
+      <input id="username" name="username" class="form-control mb-3" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required>
+      <label for="password" class="form-label">Mật khẩu</label>
+      <div class="password-field mb-4">
+        <input id="password" type="password" name="password" class="form-control" autocomplete="current-password" maxlength="128" required>
+        <button type="button" data-password-toggle class="password-toggle" aria-label="Hiện mật khẩu"
+                aria-controls="password" aria-pressed="false" hidden>
+          <span class="password-show">{{ icon('eye', 19) }}</span><span class="password-hide">{{ icon('eye-off', 19) }}</span>
+        </button>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">{{ icon('log-in', 19) }} Đăng nhập</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
