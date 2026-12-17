@@ -11,7 +11,7 @@ from .extensions import csrf, db, login_manager, migrate
 
 class FaceTrackRequest(Request):
     def _get_file_stream(self, total_content_length, content_type, filename=None, content_length=None):
-        if self.path.startswith(("/api/attendance/", "/api/admin/employees/", "/api/kiosk/", "/classroom/faces/", "/classroom/station/mark")):
+        if self.path.startswith(("/api/attendance/", "/api/admin/employees/", "/api/kiosk/", "/classroom/faces/", "/classroom/station/mark", "/classroom/station/auto-mark")):
             return BytesIO()
         return super()._get_file_stream(total_content_length, content_type, filename, content_length)
 
@@ -44,7 +44,12 @@ def create_app(config=None):
     from .cli import create_admin
     from .services.face_profiles import configure_recognition, import_desktop_face
 
+    from .services.enrollment import EnrollmentStore
+    from .services.station_scans import StationScans
+
     configure_recognition(app)
+    app.extensions["automatic_enrollment"] = EnrollmentStore()
+    app.extensions["station_scans"] = StationScans()
     for module in (auth, dashboard, attendance, history, admin, faces, kiosk, classroom, management):
         app.register_blueprint(module.bp)
     app.cli.add_command(create_admin)

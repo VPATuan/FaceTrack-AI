@@ -1,5 +1,6 @@
 from io import BytesIO
 from threading import Lock
+from time import perf_counter
 
 import numpy as np
 from PIL import Image
@@ -116,6 +117,60 @@ class FaceRecognitionService:
                                       already_cropped=already_cropped)
         return unit_vector(np.mean(embeddings, axis=0)).astype("<f4").tobytes()
 
+    def automatic_sample(self, stream):
+        from .enrollment import frame_fingerprint, validate_frame
+
+        image = decode_image(stream)
+        if not self._inference.acquire(blocking=False):
+            raise FaceError("AI_BUSY", "Đang xử lý yêu cầu khác. Hãy thử lại.", 503)
+        try:
+            if self._models is None:
+                self._models = self._load_models()
+            detector, recognizer = self._models
+            crop = validate_frame(image, detector.detect(image, with_landmarks=True))
+            return unit_vector(recognizer.get_embedding(crop)), frame_fingerprint(image)
+        finally:
+            self._inference.release()
+
+    def automatic_samples(self, streams, seen=()):
+        from .enrollment import duplicate_frame, frame_fingerprint, validate_frame
+
+        if not self._inference.acquire(blocking=False):
+            raise FaceError("AI_BUSY", "Đang xử lý yêu cầu khác. Hãy thử lại.", 503)
+        try:
+            loaded = perf_counter()
+            if self._models is None:
+                self._models = self._load_models()
+            model_ms = (perf_counter() - loaded) * 1000
+            detector, recognizer = self._models
+            validation = perf_counter()
+            outcomes, crops, positions = [], [], []
+            fingerprints = set(seen)
+            for stream in streams:
+                try:
+                    image = decode_image(stream)
+                    fingerprint = frame_fingerprint(image)
+                    if fingerprint in fingerprints:
+                        raise duplicate_frame()
+                    crop = validate_frame(image, detector.detect(image, with_landmarks=True))
+                except FaceError as error:
+                    outcomes.append(error)
+                else:
+                    fingerprints.add(fingerprint)
+                    positions.append((len(outcomes), fingerprint))
+                    crops.append(crop)
+                    outcomes.append(None)
+            validation_ms = (perf_counter() - validation) * 1000
+            embedding = perf_counter()
+            if crops:
+                vectors = recognizer.get_embeddings(crops)
+                for (index, fingerprint), vector in zip(positions, vectors, strict=True):
+                    outcomes[index] = (unit_vector(vector), fingerprint)
+            return outcomes, {"model_ms": model_ms, "validation_ms": validation_ms,
+                              "embedding_ms": (perf_counter() - embedding) * 1000}
+        finally:
+            self._inference.release()
+
     def verify(self, stream, reference):
         if len(reference) != 512 * 4:
             raise FaceError("PROFILE_INVALID", "Mẫu khuôn mặt không hợp lệ. Hãy đăng ký lại.", 409)
@@ -127,8 +182,11 @@ class FaceRecognitionService:
         similarity = float(np.clip(np.dot(query, known), -1, 1))
         return similarity >= SIMILARITY_THRESHOLD, similarity
 
-    def identify(self, stream, references):
-        query, = self._embeddings((decode_image(stream),))
+    def identify(self, stream, references, *, quality=False):
+        if quality:
+            query, _ = self.automatic_sample(stream)
+        else:
+            query, = self._embeddings((decode_image(stream),))
         matches = []
         for employee_id, reference in references:
             try:

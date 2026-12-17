@@ -11,7 +11,7 @@ class FaceDetector:
             min_face_size=40
         )
 
-    def detect(self, frame):
+    def detect(self, frame, *, with_landmarks=False):
 
         # OpenCV dùng BGR
         # MTCNN cần RGB
@@ -20,19 +20,15 @@ class FaceDetector:
             cv2.COLOR_BGR2RGB
         )
 
-        boxes, probabilities = self.model.detect(
-            rgb_frame
-        )
+        result = self.model.detect(rgb_frame, landmarks=True) if with_landmarks else self.model.detect(rgb_frame)
+        boxes, probabilities = result[:2]
 
         if boxes is None:
             return []
 
         faces = []
 
-        for box, probability in zip(
-            boxes,
-            probabilities
-        ):
+        for index, (box, probability) in enumerate(zip(boxes, probabilities)):
 
             if probability is None:
                 continue
@@ -48,5 +44,8 @@ class FaceDetector:
                 ),
                 "confidence": float(probability)
             })
+
+            if with_landmarks:
+                faces[-1]["landmarks"] = result[2][index]
 
         return faces

@@ -1,3 +1,5 @@
+import { createAutomaticStation } from "./automatic-station.js";
+
 const kiosk = document.querySelector("[data-kiosk]");
 const classroom = kiosk.hasAttribute("data-classroom");
 const zone = "Asia/Ho_Chi_Minh";
@@ -41,10 +43,17 @@ if (video) {
   let connected = false;
   let cameraGeneration = 0;
   let resultTimer;
+  let sessionTimer;
+  let polling = false;
+  let closed = false;
   const pending = new Map();
 
+  function ready() {
+    return Boolean(connected && !closed && !document.hidden && stream && video.readyState >= 2);
+  }
+
   function controls() {
-    for (const button of buttons) button.disabled = busy || !connected || !stream || video.readyState < 2;
+    for (const button of buttons) button.disabled = busy || !ready() || Boolean(automatic?.enabled());
   }
 
   function show(text, tone = "") {
@@ -56,12 +65,59 @@ if (video) {
     recorded.removeAttribute("datetime");
   }
 
-  function stop() {
+  function showResult(data, text = data.message) {
+    show(text, "success");
+    person.textContent = classroom ? data.name + " · " + data.code : data.name + " · " + data.employee_code;
+    recorded.dateTime = classroom ? data.stamp : data.recorded_at_utc;
+    recorded.textContent = clock.format(new Date(recorded.dateTime));
+  }
+
+  async function capture(width, height) {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, width / video.videoWidth, height / video.videoHeight);
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  }
+
+  const automatic = kiosk.dataset.autoUrl ? createAutomaticStation({
+    root: kiosk, toggle: kiosk.querySelector("[data-auto-toggle]"), ready, controls, show,
+    result: showResult, frame: capture, refresh: () => { void poll(); }, required: 3,
+    take() {
+      if (busy) return false;
+      busy = true;
+      controls();
+      return true;
+    },
+    release() {
+      busy = false;
+      controls();
+    },
+    close(login) {
+      closeSession();
+      if (login) window.location.assign(kiosk.dataset.loginUrl);
+    },
+  }) : null;
+
+  function closeSession() {
+    closed = true;
+    connected = false;
+    clearTimeout(sessionTimer);
+    stop("Camera đã dừng.");
+    start.disabled = true;
+    if (automatic) automatic.display("SESSION_CLOSED", "Buổi điểm danh đã đóng hoặc phiên không còn hiệu lực.");
+    else show("Buổi điểm danh đã đóng hoặc phiên không còn hiệu lực.");
+  }
+
+  function stop(text = "Camera đã dừng.") {
+    automatic?.cancel();
     cameraGeneration += 1;
     stream?.getTracks().forEach((track) => track.stop());
     stream = undefined;
     video.srcObject = null;
-    start.disabled = false;
+    hint.textContent = typeof text === "string" ? text : "Camera đã dừng.";
+    start.disabled = closed;
     controls();
   }
 
@@ -81,6 +137,9 @@ if (video) {
   }
 
   async function poll() {
+    if (polling || closed) return;
+    polling = true;
+    const started = performance.now();
     try {
       const response = await fetch(kiosk.dataset.statusUrl, {
         cache: "no-store", signal: AbortSignal.timeout(4000),
@@ -94,21 +153,38 @@ if (video) {
         connection.textContent = connected ? "Buổi điểm danh đang mở" : "Buổi điểm danh đã kết thúc";
         kiosk.querySelector('input[name="csrf_token"]').value = data.csrf;
         listPeople(data.people);
+        if (!data.open) {
+          closeSession();
+          return;
+        }
+        if (Number.isFinite(data.remaining_ms)) {
+          clearTimeout(sessionTimer);
+          sessionTimer = setTimeout(closeSession, Math.max(0, data.remaining_ms - (performance.now() - started)));
+        }
       }
+      if (classroom && response.status === 403) closeSession();
       if (response.status === 401) {
-        stop();
+        if (classroom) closeSession();
+        else stop();
         if (classroom) window.location.assign(kiosk.dataset.loginUrl);
         else window.location.reload();
       }
     } catch {
       connected = false;
       connection.textContent = "Mất kết nối";
+      automatic?.cancel();
+      automatic?.display("CONNECTION_ERROR", "Mất kết nối. Đang chờ kết nối lại.", "error");
+    } finally {
+      polling = false;
+      controls();
+      automatic?.resume();
     }
-    controls();
   }
 
   start.addEventListener("click", async () => {
+    if (closed) return;
     start.disabled = true;
+    automatic?.armAudio();
     if (!navigator.mediaDevices?.getUserMedia) {
       hint.textContent = "Camera cần HTTPS hoặc localhost và trình duyệt tương thích.";
       start.disabled = false;
@@ -117,7 +193,8 @@ if (video) {
     const generation = ++cameraGeneration;
     try {
       const acquired = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 },
+                 ...(classroom ? { frameRate: { ideal: Number(kiosk.dataset.previewFps) || 30, max: Number(kiosk.dataset.previewFps) || 30 } } : {}) },
         audio: false,
       });
       if (generation !== cameraGeneration) {
@@ -127,12 +204,14 @@ if (video) {
       stream = acquired;
       video.srcObject = stream;
       stream.getVideoTracks()[0].addEventListener("ended", () => {
-        stop();
-        hint.textContent = "Camera đã ngắt kết nối.";
+        if (generation !== cameraGeneration) return;
+        stop("Camera đã ngắt kết nối.");
+        automatic?.display("WAITING", "Mở lại camera để tiếp tục.", "error");
       });
       await video.play();
       if (generation !== cameraGeneration) return;
-      hint.textContent = "Nhìn thẳng và đặt khuôn mặt trong khung.";
+      hint.textContent = "Camera đang hoạt động. Hãy nhìn thẳng và đặt khuôn mặt trong khung.";
+      automatic?.resume();
     } catch {
       if (generation !== cameraGeneration) return;
       stop();
@@ -142,17 +221,12 @@ if (video) {
   });
 
   for (const button of buttons) button.addEventListener("click", async () => {
-    if (busy || !connected || !stream || video.readyState < 2) return;
+    if (busy || !ready() || automatic?.enabled()) return;
     busy = true;
     controls();
     show("Đang nhận diện…");
     try {
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
-      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+      const blob = await capture(960, 960);
       if (!blob) throw new Error();
       const body = new FormData();
       body.append("image", blob, "frame.jpg");
@@ -167,18 +241,12 @@ if (video) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         show(data.error?.message ?? "Không thể ghi chấm công. Hãy tải lại trang nếu lỗi tiếp diễn.", "error");
+        if (classroom && data.error?.code === "STATION_CLOSED") closeSession();
         if (response.status === 401) await poll();
         return;
       }
-      show(data.message, "success");
-      if (classroom) {
-        person.textContent = `${data.name} · ${data.code} · Cosine ${data.similarity.toFixed(3)}`;
-        recorded.dateTime = data.stamp;
-      } else {
-        person.textContent = `${data.name} · ${data.employee_code}`;
-        recorded.dateTime = data.recorded_at_utc;
-      }
-      recorded.textContent = clock.format(new Date(recorded.dateTime));
+      if (closed) return;
+      showResult(data);
       resultTimer = setTimeout(() => show("Sẵn sàng nhận diện"), 8000);
       if (classroom) await poll();
     } catch {
@@ -190,10 +258,22 @@ if (video) {
   });
 
   window.addEventListener("pagehide", stop);
-  video.addEventListener("loadeddata", controls);
-  video.addEventListener("playing", controls);
+  const onVideoReady = () => { controls(); automatic?.resume(); };
+  video.addEventListener("loadeddata", onVideoReady);
+  video.addEventListener("playing", onVideoReady);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) automatic?.cancel();
+    else if (classroom) void poll();
+    controls();
+  });
   window.addEventListener("online", poll);
-  window.addEventListener("offline", poll);
+  window.addEventListener("offline", () => {
+    connected = false;
+    automatic?.cancel();
+    automatic?.display("CONNECTION_ERROR", "Mất kết nối mạng.", "error");
+    controls();
+    void poll();
+  });
   setInterval(poll, 10000);
   poll();
 }

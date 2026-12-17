@@ -150,3 +150,12 @@ Kỳ `from/to` là ngày địa phương, hai biên bao gồm. API bảo vệ tr
 - `students.deleted_at_utc` và `deleted_by_user_id` đánh dấu Thùng rác. Chỉ mục duy nhất theo đơn vị/MSSV áp dụng cho hồ sơ ngoài Thùng rác. Xóa mềm đổi revision của mẫu hiện có để lượt suy luận đang chạy phải kiểm tra lại. Model vẫn là phần duy nhất được cache. Gallery luôn đọc SQLite theo đơn vị, bỏ qua hồ sơ đã xóa.
 - `classroom_marks` dùng khóa chính riêng, giữ khóa duy nhất theo đơn vị/ngày/sinh viên cho lịch sử còn liên kết. Xóa vĩnh viễn đặt `student_id`, `code`, `name` thành NULL và xóa hồ sơ sinh viên cùng embedding trong một transaction. Khóa ngoại của buổi và số liệu báo cáo vẫn được giữ. Nhật ký chỉ lưu ID tài khoản, ID hồ sơ và loại thao tác.
 - Lớp, ngày, giờ và các bản Excel từng xuất có thể giúp nhận diện gián tiếp. Mức gỡ định danh trong SQLite không thay thế chính sách lưu trữ và hủy bản sao.
+
+
+## Task 3 · Điểm danh tự động theo lớp
+
+Khi mở trạm, quản lý chọn một lớp có sinh viên trong roster của tổ chức và ngày đó. Server ký phạm vi đã chọn trong cookie phiên và đối chiếu với tổ chức/ngày hiện hành trong DB. Auto và fallback thủ công cùng lọc theo lớp của roster và hồ sơ hiện tại. Quyền quản trị lớp vẫn nằm trong phạm vi tổ chức. Chế độ toàn đơn vị chỉ dùng quét thủ công.
+
+`POST /classroom/station/auto-mark` nhận một ảnh JPEG/PNG, UUID của vòng quét và số thứ tự. Backend dùng detector/landmarks và cùng mô hình đối sánh, giữ ngưỡng cosine 0,60. Theo mặc định, ba frame tuần tự khác nhau phải khớp cùng sinh viên và revision. Đổi danh tính, lỗi nhận diện, gián đoạn hoặc đổi vòng quét sẽ làm mất chuỗi xác nhận. `202` trả tiến độ, `201` xác nhận ghi mới, `200 ALREADY_CHECKED_IN` trả mốc cũ. `GET /classroom/station/status` trả thời gian còn lại để trình duyệt dừng camera.
+
+Chỉ giữ trạng thái ngắn hạn trong một tiến trình Waitress. Không giữ ảnh/video hoặc embedding mới cho luồng điểm danh. Giao dịch SQLite và khóa duy nhất theo tổ chức, ngày và sinh viên vẫn quyết định lượt ghi đầu giữa nhiều trạm. Backend kiểm tra lại phiên, ngày, hạn buổi và gallery sau suy luận.

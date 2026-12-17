@@ -1,7 +1,7 @@
 from collections import Counter
-from datetime import datetime, time
+from datetime import datetime, time, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from ..ai.recognition import MODEL_ID, PIPELINE_VERSION
 from ..extensions import db
@@ -18,11 +18,11 @@ def schedule(organization_id):
     return (settings.starts, settings.ends) if settings else (time(7, 30), time(17))
 
 
-def gallery(organization_id, day, *, references=False):
+def gallery(organization_id, day, *, references=False, class_name=None):
     columns = [Student.id, Student.face_revision]
     if references:
         columns.append(Student.face_reference)
-    return db.session.execute(
+    query = (
         select(*columns).join(ClassroomMark)
         .where(Student.organization_id == organization_id, ClassroomMark.day == day, Student.active.is_(True),
                Student.deleted_at_utc.is_(None),
@@ -30,7 +30,10 @@ def gallery(organization_id, day, *, references=False):
                Student.face_pipeline == PIPELINE_VERSION, Student.face_revision.is_not(None),
                Student.face_reference.is_not(None))
         .order_by(Student.id)
-    ).all()
+    )
+    if class_name is not None:
+        query = query.where(ClassroomMark.class_name == class_name, Student.class_name == class_name)
+    return db.session.execute(query).all()
 
 
 def end_at(day):
@@ -41,6 +44,16 @@ def student_mark(organization_id, day, student_id):
     return db.session.scalar(select(ClassroomMark).filter_by(
         organization_id=organization_id, day=day, student_id=student_id,
     ))
+
+
+def mark_once(record, now):
+    """Keep the first timestamp even if another writer already marked the row."""
+    changed = db.session.execute(
+        update(ClassroomMark).where(ClassroomMark.id == record.id, ClassroomMark.marked_at.is_(None))
+        .values(marked_at=now.astimezone(timezone.utc)).execution_options(synchronize_session=False)
+    ).rowcount == 1
+    db.session.refresh(record)
+    return changed
 
 
 def add_to_open_roster(student, now):

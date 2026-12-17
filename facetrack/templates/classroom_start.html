@@ -6,6 +6,11 @@
   <p>Khi mở máy điểm danh, phiên này sẽ khóa quyền quản trị. Cần nhập lại mật khẩu để quay về trang quản lý.</p>
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="station-class">Lớp điểm danh</label>
+    <select class="form-select mb-3" id="station-class" name="station_class">
+      {% for class_name in classes %}<option value="{{ class_name }}">{{ class_name }}</option>{% endfor %}
+      <option value="">Toàn đơn vị (chỉ quét thủ công)</option>
+    </select>
     <button class="btn btn-primary">Mở máy điểm danh</button>
   </form>
 </section>

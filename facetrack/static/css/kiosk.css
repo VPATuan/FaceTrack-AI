@@ -38,3 +38,5 @@ button:disabled { background: #22334f; color: #b8c7e2; cursor: default; }
 .station-roster { max-height: 13rem; overflow: auto; padding-left: 1.4rem; }
 .controls details form { display: grid; gap: .6rem; margin-top: .7rem; }
 @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.kiosk[data-auto-url] .guide { inset: 6% 15%; border-radius: 1rem; }

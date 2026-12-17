@@ -11,8 +11,11 @@ def load_desktop_models(checkpoint):
     if not path.is_file():
         raise FaceError("AI_UNAVAILABLE", "Thiếu trọng số VGGFace2 trên máy chủ.", 503)
 
+    import cv2
+    import numpy as np
     import torch
-    from facenet_pytorch import InceptionResnetV1
+    from facenet_pytorch import InceptionResnetV1, fixed_image_standardization
+    from PIL import Image
     from detector.face_detector import FaceDetector
     from recognizer.face_recognizer import FaceRecognizer
 
@@ -28,6 +31,17 @@ def load_desktop_models(checkpoint):
                 self.model.load_state_dict(torch.load(checkpoint_file, map_location="cpu", weights_only=True))
             self.model.classify = False
             self.model.eval()
+
+        def get_embeddings(self, faces):
+            # Match FaceRecognizer.get_embedding preprocessing and BGR input.
+            tensors = []
+            for face in faces:
+                rgb = cv2.cvtColor(face, cv2.COLOR_BGR2RGB)
+                image = np.array(Image.fromarray(rgb).resize((160, 160)))
+                tensor = torch.from_numpy(image).float().permute(2, 0, 1)
+                tensors.append(fixed_image_standardization(tensor))
+            with torch.no_grad():
+                return self.model(torch.stack(tensors).to(self.device)).cpu().numpy()
 
     # One inference runs at a time. Bound Torch's intra-op use on the web worker.
     torch.set_num_threads(min(torch.get_num_threads(), 4))

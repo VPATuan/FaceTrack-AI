@@ -39,3 +39,26 @@
 - Cấp và dùng mã từ trình duyệt riêng. Kiểm tra mã dùng một lần, CSRF, thiết bị chưa kích hoạt, giới hạn tần suất và thu hồi quyền.
 - Dùng ảnh tổng hợp và giả lập tầng mô hình để kiểm tra hai nhân viên, người lạ, nhiều khuôn mặt và nhiều ứng viên vượt ngưỡng. Gửi hai request cạnh tranh qua SQLite tệp với kết nối độc lập. Chỉ một request được ghi.
 - Đối chiếu chấm công trên History và Dashboard. Thử camera thật, toàn màn hình và HTTPS qua Quick Tunnel trên thiết bị demo được cấp quyền.
+
+
+## Task 3 · Trạm tự động
+
+- Kiểm tra đúng lớp/tổ chức, khuôn mặt lạ, nhiều mặt, không có mặt, đổi danh tính, frame lặp và vòng quét thay đổi sau lỗi mạng. Chưa đủ ba frame thì không ghi.
+- Chạy hai kết nối SQLite độc lập cùng ghi một sinh viên. Xác minh 201 và 200 có cùng mốc UTC, chỉ một bản ghi được đánh dấu. Thử request song song cùng phiên và buổi đóng giữa suy luận.
+- Kiểm tra HTTP qua Waitress loopback ở Local và với các header proxy đáng tin cậy của origin Ngrok. Chỉ dùng fixture tổng hợp. Đo riêng độ trễ HTTP với AI giả lập và suy luận checkpoint thật trên khung trống. Cần kiểm thử webcam thật, tải nhiều trạm và đường truyền HTTPS trong môi trường trình diễn trước khi đánh giá độ chính xác hoặc công bố FPS thực tế.
+- Dùng kiểm thử trình duyệt để xác nhận UI phục hồi khi mất mạng/camera, hủy request cũ, dừng camera khi buổi hết hạn, chuyển thủ công và phát âm thanh khi trình duyệt cho phép.
+
+
+## Task 3.1 · Kiểm thử hồi quy
+
+- Kiểm tra UTF-8 của HTML, JavaScript và thông báo JSON động. Dùng ảnh tổng hợp để thử nhóm hỗn hợp hợp lệ/không hợp lệ, gửi lại nhóm, nhóm quá lớn và hai lượt đăng ký.
+- Đo riêng cấp quyền camera, thời gian giữa hai ảnh hợp lệ đầu/cuối, giải mã/chất lượng, suy luận embedding, thời gian ghi và tổng độ trễ. Số đo mô phỏng điều phối, checkpoint thật trên ảnh tổng hợp và webcam thật cần được ghi thành các kết quả riêng.
+- Giữ thời gian 07:55 khi nhận diện lại sau mốc 08:00. Kiểm tra cả lần đầu đi muộn, lịch sử, ngày mới, hai trạm và cô lập tổ chức. Trạm cùng ngày dùng chung bản ghi, còn ngày khác tạo bản ghi riêng.
+- Với máy demo, kiểm tra hành vi wrapper, chạy Local trên SQLite thử nghiệm, rồi kiểm tra webcam và đường truyền ngrok riêng. Không tải dữ liệu sinh trắc học lên môi trường công khai để thử launcher.
+
+
+## Task 3.2 · Kiểm thử thu mẫu nhìn thẳng
+
+- Dùng 20 khung tổng hợp có landmarks giống nhau và pixel thay đổi nhẹ. Yêu cầu tiến độ đạt 20 và chỉ tạo một hồ sơ. Thử lại cùng pixel với mức nén PNG khác và xác nhận server loại khung trước MTCNN.
+- Kiểm tra giới hạn thử ảnh, số khung chờ, request duy nhất, tiến độ bằng `accepted_count`, lý do từ chối và chỉ báo thành công sau commit. Thử backend chậm, camera không cho khung mới, không có mặt và lỗi chất lượng.
+- Kiểm tra batch qua Local và chính sách HTTPS/CSRF của origin Ngrok trong môi trường kiểm thử. Đánh giá riêng webcam thật và tunnel thật trước khi chốt thời gian thu trong buổi demo.

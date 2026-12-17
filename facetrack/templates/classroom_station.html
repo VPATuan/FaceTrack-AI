@@ -9,6 +9,11 @@
 </head>
 <body>
 <main class="kiosk" data-kiosk data-classroom data-csrf="{{ csrf_token() }}"
+      {% if station_class %}
+      data-auto-url="{{ url_for('classroom.auto_mark') }}"
+      data-auto-interval="{{ config.STATION_INTERVAL_MS }}" data-auto-cooldown="{{ config.STATION_COOLDOWN_MS }}"
+      data-preview-fps="{{ config.STATION_PREVIEW_FPS }}" data-auto-width="{{ config.STATION_FRAME_WIDTH }}" data-auto-height="{{ config.STATION_FRAME_HEIGHT }}"
+      {% endif %}
       data-status-url="{{ url_for('classroom.station_status') }}" data-login-url="{{ url_for('auth.login', reason='session') }}">
   <header><strong class="brand"><span class="mark">FT</span> FaceTrack AI</strong>
     <button type="button" class="secondary" data-fullscreen hidden>Toàn màn hình</button></header>
@@ -21,8 +26,14 @@
     <section class="controls">
       <p class="connection" data-connection role="status">Đang kiểm tra buổi điểm danh</p>
       <h1>Điểm danh sinh viên</h1>
+      <p>{{ 'Lớp ' ~ station_class if station_class else 'Toàn đơn vị · Quét thủ công' }}</p>
       <button type="button" class="secondary" data-start>Mở camera</button>
-      <div class="actions"><button type="button" data-action="{{ url_for('classroom.mark') }}" disabled>Bắt đầu điểm danh</button></div>
+      <div class="actions">
+        {% if station_class %}<button type="button" class="secondary" data-auto-toggle aria-pressed="true">
+          Tắt quét tự động
+        </button>{% endif %}
+        <button type="button" data-action="{{ url_for('classroom.mark') }}" disabled>Quét thủ công</button>
+      </div>
       <div class="result" role="status" aria-live="polite" aria-atomic="true">
         <strong data-message>Sẵn sàng nhận diện</strong><p data-person></p><time data-recorded></time>
       </div>

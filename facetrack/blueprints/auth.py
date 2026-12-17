@@ -42,10 +42,10 @@ def enforce_classroom_mode():
     ) and (request.blueprint in {"admin", "attendance", "history", "faces", "kiosk"} or request.endpoint == "dashboard.api"):
         abort(403)
     if active.classroom_day is None or request.endpoint in {
-        "classroom.station", "classroom.mark", "classroom.station_status", "classroom.unlock", "auth.status",
+        "classroom.station", "classroom.mark", "classroom.auto_mark", "classroom.station_status", "classroom.unlock", "auth.status",
     }:
         return None
-    if request.path.startswith(("/api/", "/classroom/faces/", "/classroom/station/status", "/classroom/station/mark")):
+    if request.path.startswith(("/api/", "/classroom/faces/", "/classroom/station/status", "/classroom/station/mark", "/classroom/station/auto-mark")):
         return jsonify(error={"code": "CLASSROOM_LOCKED", "message": "Máy đang ở chế độ điểm danh."}), 403
     return redirect(url_for("classroom.station"), code=303)
 
@@ -53,7 +53,7 @@ def enforce_classroom_mode():
 @login_manager.unauthorized_handler
 def unauthorized():
     replaced = getattr(g, "session_replaced", False)
-    if request.path.startswith(("/api/", "/classroom/faces/", "/classroom/station/status", "/classroom/station/mark")):
+    if request.path.startswith(("/api/", "/classroom/faces/", "/classroom/station/status", "/classroom/station/mark", "/classroom/station/auto-mark")):
         code = "SESSION_REPLACED" if replaced else "SESSION_INVALID"
         message = REPLACED_MESSAGE if replaced else "Phiên đăng nhập không hợp lệ."
         return jsonify(error={"code": code, "message": message}), 401
@@ -82,11 +82,11 @@ def require_account(role=None):
         @wraps(view)
         def protected(*args, **kwargs):
             if current_user.must_change_password:
-                if request.path.startswith(("/api/", "/classroom/faces/", "/classroom/station/status", "/classroom/station/mark")):
+                if request.path.startswith(("/api/", "/classroom/faces/", "/classroom/station/status", "/classroom/station/mark", "/classroom/station/auto-mark")):
                     return jsonify(error={"code": "PASSWORD_CHANGE_REQUIRED"}), 403
                 return redirect(url_for("auth.password"))
             if role and current_user.role != role:
-                if request.path.startswith(("/api/", "/classroom/faces/", "/classroom/station/status", "/classroom/station/mark")):
+                if request.path.startswith(("/api/", "/classroom/faces/", "/classroom/station/status", "/classroom/station/mark", "/classroom/station/auto-mark")):
                     return jsonify(error={"code": "FORBIDDEN"}), 403
                 abort(403)
             return view(*args, **kwargs)

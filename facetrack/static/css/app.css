@@ -231,3 +231,9 @@ h1, h2, h3 { font-weight: 700; }
   .report-filter { max-width: 100%; }
   .report-chart { height: 14rem; }
 }
+
+.enrollment-guide {
+  position: absolute;
+  inset: 6% 15%;
+  pointer-events: none;
+}

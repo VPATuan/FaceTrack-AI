@@ -8,7 +8,7 @@ FaceTrack AI hỗ trợ điểm danh sinh viên bằng webcam. Người quản l
 ## Chức năng
 
 - Super Admin tạo đơn vị, cấp tài khoản quản lý và chọn đơn vị làm việc.
-- Admin quản lý hồ sơ sinh viên, đăng ký ba mẫu khuôn mặt, đưa hồ sơ vào thùng rác và khôi phục.
+- Admin quản lý hồ sơ sinh viên, đăng ký khuôn mặt tự động từ 20 ảnh hợp lệ, đưa hồ sơ vào thùng rác và khôi phục.
 - Máy điểm danh dùng chung nhận ảnh từ camera trình duyệt. Máy chủ xác định thời gian và ghi nhận kết quả.
 - Trang báo cáo hiển thị biểu đồ, cho phép tra cứu lịch sử và xuất Excel.
 - Mã chấm công nhân viên được giữ ở chế độ tương thích. Ứng dụng desktop có điểm vào riêng tại `main.py`.
@@ -32,7 +32,7 @@ Giao diện dùng Bootstrap 5, JavaScript và Chart.js. Flask-Login quản lý �
 
 1. Pillow giải mã ảnh. NumPy chuyển RGB sang BGR theo hợp đồng `mtcnn-bgr-v1`.
 2. MTCNN phát hiện khuôn mặt. Adapter dùng bộ xử lý ảnh của DA1 và InceptionResnetV1 với trọng số VGGFace2 qua PyTorch CPU.
-3. Mỗi mẫu cho vector 512 chiều. Khi đăng ký, hệ thống lấy trung bình ba vector rồi chuẩn hóa để lưu mẫu.
+3. Mỗi mẫu cho vector 512 chiều. Hệ thống lấy trung bình các vector hợp lệ rồi chuẩn hóa để lưu mẫu. Luồng tự động cho sinh viên mới yêu cầu 20 ảnh. Mẫu cũ và luồng cập nhật mẫu hiện có vẫn được hỗ trợ.
 4. Khi điểm danh, hệ thống so sánh độ tương đồng cosine với ngưỡng 0,60. Service kiểm tra phiên và quyền trước khi ghi dữ liệu.
 
 ### Thư mục chính
@@ -119,6 +119,12 @@ ngrok http http://127.0.0.1:8080 --url https://attendance.example.invalid --insp
 ```
 
 Dùng HTTPS cho camera và cookie Secure. Giữ Waitress trên loopback, không mở debug hoặc công khai cổng nội bộ. Xem [hướng dẫn triển khai và Cloudflare Quick Tunnel](docs/DEPLOYMENT_GUIDE.md).
+
+### Đăng ký sinh viên tự động
+
+Trong **Đăng ký sinh viên**, nhập họ tên, MSSV và lớp, xác nhận đồng ý rồi bấm **Bắt đầu đăng ký** và cấp quyền camera. Đặt khuôn mặt trong khung và nhìn thẳng, giữ đủ ánh sáng. Hệ thống thu khoảng 4 ảnh/giây trong điều kiện tốt và hiển thị tiến độ theo số ảnh đã được máy chủ chấp nhận. Hồ sơ được lưu sau 20 ảnh hợp lệ. Bấm **Hoàn tất** để làm trống biểu mẫu cho sinh viên tiếp theo. Có thể hủy trong khi đang thu ảnh.
+
+Khi mở máy **Điểm danh**, chọn lớp rồi cấp quyền camera để trạm tự quét. Hệ thống xác nhận ba khung liên tiếp theo mặc định. Có thể tắt tự động và dùng **Quét thủ công**. Xem [cấu hình trạm và giới hạn](docs/AUTOMATION_UPGRADE_PLAN.md#triển-khai-task-3).
 
 ## Kiểm thử
 
