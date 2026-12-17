@@ -27,6 +27,14 @@ Từ thư mục dự án, mở PowerShell và chạy lệnh sau. Giữ terminal 
 
 Mở [Login local](http://127.0.0.1:8081/login) ngay trên máy chủ. Waitress dùng sáu thread, tối đa 64 kết nối và 7 MiB mỗi request. SQLite chạy WAL. Dịch vụ AI nạp model theo nhu cầu, dùng lại trong tiến trình và khóa truy cập suy luận đồng thời.
 
+## Khởi động và dừng bằng batch
+
+Chạy `INSTALL.bat` trên máy mới đã cài Python 3.11 x64. Script cài thư viện, tạo khóa trong `.env` và chỉ chạy migration tự động khi SQLite mặc định chưa tồn tại. Với database hiện có, script kiểm tra revision và giữ nguyên dữ liệu. Tải checkpoint theo [README](../README.md) để bật nhận diện.
+
+Chạy `START_LOCAL.bat` để mở trang local trên cổng 8081. Để demo qua HTTPS, chuẩn bị tài khoản ngrok, cấu hình Authtoken ngoài repository, dùng đúng hostname trong `facetrack/tunnel.py` và tắt Full Capture. Sau đó chạy `START.bat`. Launcher kiểm tra HTTP tại cổng 8080 với hostname và các header proxy dự kiến, rồi đợi trang đăng nhập trả về HTTP 200 qua HTTPS. `--inspect=false` vẫn được áp dụng cho agent.
+
+Các file trạng thái nằm trong `instance/startup/`. Launcher kiểm tra PID, thời điểm bắt đầu và đường dẫn của tiến trình. Chạy `STOP.bat` để dừng tiến trình do launcher quản lý. Nếu cổng đã có dịch vụ khác, hoặc một agent ngrok chạy bên ngoài launcher, launcher báo lỗi để tránh khởi động trùng. Có thể tiếp tục dùng phiên đã mở thủ công qua URL hiện có.
+
 ## Mở HTTPS qua ngrok
 
 Trước khi gửi thông tin đăng nhập hoặc ảnh, vào **Settings → Observability** trong ngrok Dashboard và xác nhận **Full Capture** đang tắt. Cờ `--inspect=false` tắt HTTP inspection cho agent, còn Full Capture là cài đặt riêng ở cấp tài khoản. Nếu có export log, không chọn nội dung request, header hay query chứa dữ liệu nhạy cảm. Dịch vụ ngrok kết thúc TLS ở hạ tầng của mình và chuyển tiếp request đến máy Windows. Chỉ gửi ảnh thật khi người liên quan đã đồng ý. [Tài liệu quyền riêng tư ngrok](https://ngrok.com/docs/gateway/security-dev-productivity/what-data-ngrok-can-see)

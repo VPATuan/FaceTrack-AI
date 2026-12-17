@@ -1,4 +1,4 @@
-﻿# FaceTrack AI
+# FaceTrack AI
 
 **Đồ án DA1 · Đại học Bách khoa Hà Nội**  
 **Sinh viên** Vũ Phú Anh Tuấn — 20233703
@@ -62,6 +62,15 @@ $py = ".\.venv-web\Scripts\python.exe"
 ```
 
 Hai manifest dành cho web. Desktop cần môi trường riêng với PySide6 và OpenCV có GUI. Xem [hướng dẫn PyCharm](docs/PYCHARM_SETUP.md).
+
+### Khởi động nhanh trên Windows
+
+- **`INSTALL.bat`** dành cho máy mới đã cài Python 3.11 x64 kèm launcher `py`. Script tạo `.venv-web`, cài hai manifest, chạy `pip check`, tạo `.env` nếu thiếu và khởi tạo SQLite mặc định nếu chưa có. Nhập tài khoản Super Admin ở prompt khi database mới được tạo. SQLite hiện có được kiểm tra phiên bản migration. Nếu đã tạo SQLite mà chưa hoàn thành prompt, chạy `flask --app wsgi create-admin --owner` bằng interpreter web theo hướng dẫn bên trên.
+- **`START_LOCAL.bat`** chạy Waitress ở `http://127.0.0.1:8081` và mở trình duyệt khi trang đăng nhập trả lời. Đây là chế độ phù hợp để giảng viên chạy thử.
+- **`START.bat`** chạy Waitress trên cổng 8080 rồi kết nối ngrok bằng đúng `NGROK_HOST` trên máy demo. Cài và xác thực ngrok v3 trước, tắt Full Capture và cấu hình hostname như phần demo HTTPS. Script chờ trang đăng nhập qua HTTPS trước khi mở trình duyệt.
+- **`STOP.bat`** dừng các tiến trình do các launcher trên khởi động trong bản cài này. Nếu cổng hoặc ngrok đã được sử dụng bên ngoài launcher, hãy dùng phiên đang chạy. Launcher không tiếp quản các tiến trình đó.
+
+Tải checkpoint theo hướng dẫn nếu cần thử nhận diện. Khi có lỗi, cửa sổ batch giữ thông báo để bạn đọc. Xem [hướng dẫn triển khai](docs/DEPLOYMENT_GUIDE.md) để kiểm tra cấu hình chi tiết.
 
 ### Cấu hình và database mới
 
