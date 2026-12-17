@@ -69,3 +69,8 @@ Test origin mô phỏng dùng hostname thử cục bộ. Kết quả không thay
 - 85 test tự động, 85 PASS, 0 FAIL, 0 SKIP. Bốn ca mới kiểm tra xóa/khôi phục, MSSV xung đột, chặn điểm danh và nhận diện đang chạy, lịch sử/Excel, Dashboard, xác thực lại, truy cập chéo đơn vị và bảo toàn sinh viên khác.
 - Edge headless ở viewport 390 px kiểm tra hộp thoại có họ tên/MSSV, thông báo thành công, tên người xóa trong Thùng rác và thao tác khôi phục. Waitress loopback chạy xóa mềm/khôi phục ở Local Mode, ngrok và Cloudflare với forwarded headers HTTPS mô phỏng. Chưa kiểm tra hai URL công khai.
 - Migration `b2406e21c39a` đã chạy sau khi sao lưu và đối chiếu bản sao. Dữ liệu cũ, embedding và lịch sử trên SQLite chính đối chiếu trùng trước migration. Các thao tác xóa trong bài test dùng SQLite thử nghiệm.
+
+
+## Task 5 · Kiểm thử tích hợp cuối
+
+Baseline 102 PASS. Suite cuối **103 PASS, 0 FAIL, 0 SKIP**. Xem [báo cáo cuối](AUTOMATION_FINAL_REPORT.md) để đối chiếu benchmark, kiểm thử còn lại và điều kiện phát hành.

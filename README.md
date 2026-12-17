@@ -139,3 +139,6 @@ Bộ test dùng SQLite thử nghiệm và mô phỏng suy luận. Chạy riêng 
 - Chưa có kiểm tra người thật. Ảnh hoặc video phát lại có thể đánh lừa hệ thống. Cần đánh giá chống giả mạo và đo tỷ lệ nhận nhầm trong các điều kiện ánh sáng khác nhau.
 - SQLite và suy luận CPU phù hợp với demo nhỏ. Cần đo độ trễ và tải ghi đồng thời trước khi mở rộng.
 - Cần tách hostname ngrok khỏi mã nguồn và bổ sung kiểm thử triển khai tự động. Không đưa ảnh, embedding, database, bản sao lưu hoặc khóa vào Git.
+
+
+Xem [báo cáo tích hợp và hướng dẫn demo DA1](docs/AUTOMATION_FINAL_REPORT.md) trước khi chạy thử hoặc chuẩn bị phát hành.

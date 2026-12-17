@@ -1,4 +1,6 @@
 import os
+from datetime import datetime, time
+from zoneinfo import ZoneInfo
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -18,7 +20,7 @@ from facetrack import create_app
 from facetrack.ai.enrollment import validate_frame
 from facetrack.ai.recognition import FaceError, FaceRecognitionService
 from facetrack.extensions import db
-from facetrack.models import Organization, Student, User
+from facetrack.models import ClassroomMark, ClassroomSettings, Organization, Student, User
 from facetrack.services.enrollment import MAX_CAPTURE_ATTEMPTS, SAMPLE_TARGET
 from facetrack.tunnel import NGROK_HOST, configure_tunnel
 import test_classroom
@@ -219,6 +221,53 @@ class AutomaticEnrollmentTests(unittest.TestCase):
             self.assertEqual(result.json["accepted_count"], seq + 3)
         self.assertTrue(result.json["saved"])
         self.assertEqual(self.student_count(), 1)
+
+    def test_new_automatic_profile_is_used_by_station_and_manual_fallback(self):
+        now = datetime(2026, 12, 18, 7, 55, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh"))
+        clock = self.enterContext(patch("facetrack.services.classroom.local_now", return_value=now))
+        self.enterContext(patch("facetrack.services.enrollment.local_now", return_value=now))
+        self.app.config.update(STATION_INTERVAL_MS=0, STATION_COOLDOWN_MS=0)
+        with self.app.app_context():
+            db.session.add(ClassroomSettings(organization_id=1, starts=time(8), ends=time(17)))
+            db.session.commit()
+
+        path, initial = self.begin()
+        self.assertEqual(initial.status_code, 200)
+        service = self.app.extensions["face_recognition"]
+        service.automatic_samples = lambda streams, seen: ([self.sample(stream) for stream in streams], {})
+        for seq in range(1, SAMPLE_TARGET, 4):
+            result = self.client.post(path, headers=self.headers, data={
+                "sequence": seq, "batch_id": str(uuid4()),
+                "images": [(BytesIO(b"fixture"), "frame.jpg") for _ in range(4)],
+            })
+            self.assertEqual(result.json["accepted_count"], seq + 3)
+        self.assertTrue(result.json["saved"])
+        self.assertEqual(self.client.post("/classroom/attendance", headers=self.headers,
+                                          data={"station_class": "DA1"}).status_code, 303)
+
+        stream_id = str(uuid4())
+        for seq in (1, 2, 3):
+            marked = self.client.post("/classroom/station/auto-mark", headers=self.headers, data={
+                "image": (BytesIO(bytes([seq])), "frame.jpg"),
+                "stream": stream_id, "sequence": seq,
+            })
+            self.assertEqual(marked.status_code, 201 if seq == 3 else 202)
+        self.assertEqual(marked.json["code"], "TEST01")
+
+        clock.return_value = now.replace(hour=8, minute=15)
+        frame = BytesIO()
+        Image.new("RGB", (32, 32), (125, 125, 125)).save(frame, "PNG")
+        frame.seek(0)
+        with patch.object(service, "_embeddings", return_value=[self.sample(None)[0]]):
+            duplicate = self.client.post("/classroom/station/mark", headers=self.headers, data={
+                "image": (frame, "frame.png"),
+            })
+        self.assertEqual(duplicate.status_code, 200)
+        self.assertEqual(duplicate.json["state"], "ALREADY_CHECKED_IN")
+        self.assertEqual(duplicate.json["stamp"], marked.json["stamp"])
+        self.assertEqual(datetime.fromisoformat(marked.json["stamp"]), now)
+        with self.app.app_context():
+            self.assertEqual(db.session.scalar(db.select(db.func.count()).select_from(ClassroomMark)), 1)
 
     def test_batch_attempt_limit_never_creates_incomplete_profile(self):
         def reject(streams, seen):
