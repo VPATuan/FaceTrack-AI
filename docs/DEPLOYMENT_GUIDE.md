@@ -42,10 +42,10 @@ Set-Location D:\DA1
 3. Dừng agent ngrok cũ nếu đang chạy. Trong PowerShell thứ hai, dùng alias Windows của bản ngrok đã cài và giữ cả hai terminal mở.
 
 ```powershell
-& "$env:LOCALAPPDATA\Microsoft\WindowsApps\ngrok.exe" http http://127.0.0.1:8080 --url https://attendance.example.invalid --inspect=false
+& "$env:LOCALAPPDATA\Microsoft\WindowsApps\ngrok.exe" http http://127.0.0.1:8080 --url https://expulsion-booth-vocation.ngrok-free.dev --inspect=false
 ```
 
-4. Mở [FaceTrack AI qua ngrok](https://attendance.example.invalid/login). Kiểm tra chuyển hướng, cookie và quyền camera qua HTTPS. Khi dừng, nhấn Ctrl+C ở terminal ngrok trước, rồi ở terminal Waitress.
+4. Mở [FaceTrack AI qua ngrok](https://expulsion-booth-vocation.ngrok-free.dev/login). Kiểm tra chuyển hướng, cookie và quyền camera qua HTTPS. Khi dừng, nhấn Ctrl+C ở terminal ngrok trước, rồi ở terminal Waitress.
 
 Waitress chỉ nghe loopback. Chế độ ngrok tin đúng hostname trên, tin X-Forwarded-For do một hop loopback chuyển tiếp và dùng phần tử cuối ngrok thêm. Chỉ một giá trị hợp lệ của X-Forwarded-Proto được chấp nhận. X-Forwarded-Host và Forwarded không thay đổi hostname hay scheme. Chế độ HTTPS giữ cookie Secure, CSRF và API cùng origin. [CLI ngrok](https://ngrok.com/docs/gateway/agent/cli) · [Forwarded headers của ngrok](https://ngrok.com/docs/gateway/endpoints/http#upstream-headers)
 

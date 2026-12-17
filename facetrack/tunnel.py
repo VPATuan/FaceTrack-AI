@@ -4,7 +4,7 @@ from ipaddress import ip_address
 from sqlalchemy.engine import make_url
 
 
-NGROK_HOST = "attendance.example.invalid"
+NGROK_HOST = "expulsion-booth-vocation.ngrok-free.dev"
 
 
 def configure_tunnel(app):
