@@ -13,6 +13,12 @@ FaceTrack AI hỗ trợ điểm danh sinh viên bằng webcam. Người quản l
 - Trang báo cáo hiển thị biểu đồ, cho phép tra cứu lịch sử và xuất Excel.
 - Mã chấm công nhân viên được giữ ở chế độ tương thích. Ứng dụng desktop có điểm vào riêng tại `main.py`.
 
+## Docker Local
+
+Trên máy Windows đã có Docker Desktop chạy Linux containers, mở `START_DOCKER.bat` để build và truy cập `http://127.0.0.1:8082`. Khi chạy lần đầu, dùng lệnh tạo Super Admin hiện trong cửa sổ launcher. Dùng `STOP_DOCKER.bat` để dừng FaceTrack Docker và giữ dữ liệu.
+
+[Hướng dẫn Docker](docs/DOCKER_DEPLOYMENT_GUIDE.md) · [Báo cáo kiểm thử Docker](docs/DOCKER_TEST_REPORT.md)
+
 ## Kiến trúc
 
 ```mermaid
