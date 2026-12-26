@@ -4,8 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=2
 WORKDIR /app
 COPY requirements.txt requirements-ai.txt ./
-RUN --mount=type=cache,target=/root/.cache/pip \
-    python -m pip install --disable-pip-version-check -r requirements.txt -r requirements-ai.txt \
+RUN python -m pip install --no-cache-dir --disable-pip-version-check -r requirements.txt -r requirements-ai.txt \
     && python -m pip check \
     && python -c "import cv2, torch, torchvision, facenet_pytorch; assert torch.version.cuda is None"
 
