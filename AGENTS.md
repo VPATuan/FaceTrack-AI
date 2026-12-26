@@ -1,6 +1,6 @@
 # Hướng dẫn phát triển DA1 và FaceTrack AI
 
-Áp dụng cho toàn bộ dự án. Đọc [yêu cầu](REQUIREMENTS.md), [kiến trúc](ARCHITECTURE.md) và [phân tích hiện trạng](docs/CODEBASE_ANALYSIS.md) trước khi sửa luồng nghiệp vụ. Đối chiếu với [kế hoạch phát triển](docs/DEVELOPMENT_PLAN.md) và [kế hoạch kiểm thử](docs/TEST_PLAN.md) để xác định tiêu chí hoàn thành. Cây web trong tài liệu là thiết kế đích. Dùng cây tệp thực tế để xác định phần đã triển khai.
+Áp dụng cho toàn bộ dự án. Đọc [yêu cầu](REQUIREMENTS.md) và [kiến trúc](ARCHITECTURE.md) trước khi sửa luồng nghiệp vụ. Đối chiếu với [báo cáo kiểm thử](docs/TEST_REPORT.md) để xác định phạm vi đã kiểm chứng. Dùng cây tệp thực tế để xác định phần đã triển khai.
 
 ## Desktop và môi trường
 
