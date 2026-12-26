@@ -1,6 +1,6 @@
 # FaceTrack AI · Hướng dẫn Cloud Demo có điều kiện
 
-Task 9 chuẩn bị phương án B trên Railway Trial. Demo độc lập với laptop khi service đang hoạt động. Trial giới hạn bởi credit một lần và 30 ngày. SQLite dùng filesystem tạm, có thể mất dữ liệu khi restart, thay container hoặc redeploy. Đây là môi trường thử bằng dữ liệu tổng hợp. **Chưa có Cloud URL.** Giữ Local, Ngrok và Docker Local làm các chế độ đang dùng. [Báo cáo khả thi](CLOUD_FEASIBILITY_REPORT.md)
+Task 9 chuẩn bị phương án B trên Railway Trial. Bản demo hiện có tại [FaceTrack AI trên Railway](https://facetrack-ai-production.up.railway.app). Demo độc lập với laptop khi service đang hoạt động. Trial giới hạn bởi credit một lần và 30 ngày. SQLite dùng filesystem tạm, có thể mất dữ liệu khi restart, thay container hoặc redeploy. Dùng dữ liệu tổng hợp khi thử. [Báo cáo khả thi](CLOUD_FEASIBILITY_REPORT.md) · [Kết quả xác minh hiện tại](FINAL_TEST_REPORT.md)
 
 ## Điều kiện trước khi mở demo
 

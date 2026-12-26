@@ -19,6 +19,23 @@ Trên máy Windows đã có Docker Desktop chạy Linux containers, mở `START_
 
 [Hướng dẫn Docker](docs/DOCKER_DEPLOYMENT_GUIDE.md) · [Báo cáo kiểm thử Docker](docs/DOCKER_TEST_REPORT.md)
 
+### Cài đặt và vận hành
+
+1. Cài Docker Desktop, chọn Linux containers và chuẩn bị checkpoint VGGFace2 đã xác minh như phần bên dưới. Launcher nhập checkpoint vào volume model.
+2. Mở `START_DOCKER.bat`. Thực hiện lệnh tạo Super Admin mà launcher hiển thị khi DB mới chưa có tài khoản quản trị. Mở trang đăng nhập trên cổng loopback 8082 và cấp quyền camera khi sử dụng.
+3. Dùng `STOP_DOCKER.bat` để dừng. DB và checkpoint nằm trên hai named volume. Tạo snapshot SQLite và kiểm tra restore sang project riêng theo [hướng dẫn backup và restore](docs/DOCKER_DEPLOYMENT_GUIDE.md#lưu-trữ-và-sao-lưu).
+
+## Railway Cloud
+
+Bản demo đã triển khai tại [FaceTrack AI trên Railway](https://facetrack-ai-production.up.railway.app). Bản demo dùng SQLite tạm thời và Railway Trial với credit một lần 5 USD trong tối đa 30 ngày. Dùng dữ liệu tổng hợp cho các lượt thử.
+
+1. Khi có phê duyệt triển khai, liên kết service Railway với repo và nhánh đã duyệt, root repo và Dockerfile Linux amd64. Giữ một replica. Đặt **Start Command** thành `python -m facetrack.cloud_demo`.
+2. Tạo domain HTTPS và đặt `FACETRACK_CLOUD_HOST` đúng hostname Railway, bỏ scheme và đường dẫn. Cấu hình `SECRET_KEY` ngẫu nhiên độc lập, tối thiểu 32 ký tự, trong Railway Variables. Waitress đọc `PORT`; đặt Deploy Healthcheck là `/healthz`. Ứng dụng tự migrate DB tạm, tải và xác minh checkpoint rồi nạp AI.
+3. Khi được cấp quyền console trong service đang chạy, tạo Super Admin qua prompt ẩn bằng `python -m flask --app facetrack.cloud_demo:create_demo_app create-admin --owner`. Truy cập bằng HTTPS, kiểm tra `/healthz`, `/readyz/ai`, sau đó đăng nhập và mở trang đăng ký hoặc điểm danh.
+4. Theo dõi credit trong Dashboard. Sau khi Railway thay container hoặc redeploy, chuẩn bị khả năng phải tạo lại tài khoản demo và hồ sơ tổng hợp.
+
+[Cấu hình Cloud và điều kiện triển khai](docs/CLOUD_DEPLOYMENT_GUIDE.md) · [So sánh bốn phương thức](docs/DEPLOYMENT_COMPARISON.md)
+
 ## Kiến trúc
 
 ```mermaid
@@ -147,4 +164,4 @@ Bộ test dùng SQLite thử nghiệm và mô phỏng suy luận. Chạy riêng 
 - Cần tách hostname ngrok khỏi mã nguồn và bổ sung kiểm thử triển khai tự động. Không đưa ảnh, embedding, database, bản sao lưu hoặc khóa vào Git.
 
 
-Xem [báo cáo tích hợp và hướng dẫn demo DA1](docs/AUTOMATION_FINAL_REPORT.md) trước khi chạy thử hoặc chuẩn bị phát hành.
+Xem [báo cáo hồi quy cuối](docs/FINAL_TEST_REPORT.md), [tổng kết dự án](docs/FINAL_PROJECT_SUMMARY.md) và [giới hạn đã biết](docs/KNOWN_LIMITATIONS.md).
