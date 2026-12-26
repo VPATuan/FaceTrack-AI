@@ -1,5 +1,9 @@
 # Báo cáo kiểm thử FaceTrack AI
 
+## Mục tiêu và phương pháp
+
+Kiểm thử xác minh các luồng nghiệp vụ chính, quyền truy cập và tính nhất quán khi triển khai trên Windows hoặc Docker. Bằng chứng gồm hồi quy tự động, thử nghiệm lưu trữ, phép đo trên mô hình thật với ảnh tổng hợp và kiểm thử thủ công qua trình duyệt trên Railway.
+
 ## Hồi quy
 
 | Môi trường | PASS | FAIL | SKIP | Thời gian |
@@ -28,7 +32,9 @@ Migration SQLite từ DB trống và từ `f54af8010bc1` đến `b2406e21c39a` �
 | `/readyz/ai` | 200 | 350,307 ms |
 | `/login` | 200 | 334,152 ms |
 
-Curl xác minh chứng chỉ. Health trả `{"status":"ok"}` và AI trả `{"status":"ready"}`. Cookie trang đăng nhập có Secure, HttpOnly, SameSite=Lax và là host-only. Số đo gồm kết nối và TLS. Theo xác nhận thủ công của người vận hành, đã tạo Super Admin, đăng nhập, mở webcam, nhận diện và ghi một lượt tự động. Kết quả thủ công được ghi riêng với suite và phép đo GET.
+Curl xác minh chứng chỉ. Health trả `{"status":"ok"}` và AI trả `{"status":"ready"}`. Cookie trang đăng nhập có Secure, HttpOnly, SameSite=Lax và là host-only. Số đo gồm kết nối và TLS.
+
+**Kiểm thử thủ công qua trình duyệt.** Kết quả do người vận hành ghi nhận gồm tạo Super Admin, đăng nhập, mở webcam, nhận diện và ghi thành công một lượt điểm danh tự động. Lượt này nằm ngoài bộ hồi quy và phép đo GET.
 
 ## Hiệu năng
 
@@ -47,7 +53,7 @@ Số đo AI thật trên ảnh trống hoặc crop nhiễu đo từng bước su
 
 ## Phạm vi đáp ứng và giới hạn
 
-- Rà soát xác nhận hash mật khẩu, kiểm tra session phía máy chủ, CSRF, giới hạn payload JPEG/PNG và chặn EXIF. Docker dùng allowlist. Quét mẫu token trên cây mã đã lọc và kiểm tra đường dẫn runtime của image không phát hiện mẫu đã kiểm. Lịch sử Git và GitHub chưa được kiểm.
+- Rà soát xác nhận hash mật khẩu, kiểm tra session phía máy chủ, CSRF, giới hạn payload JPEG/PNG và chặn EXIF. Docker dùng allowlist. Kiểm tra lịch sử Git có trong bản sao bàn giao theo mẫu token, private key, đường dẫn dữ liệu nhạy cảm và chữ ký SQLite. Kiểm tra image tập trung vào đường dẫn runtime. Hai phép kiểm có phạm vi giới hạn theo mẫu và vị trí đã rà soát.
 - Rà soát dependency đã ghi nhận advisory ở Pillow 11.3.0 và Torch 2.6.0+cpu. Chặn EXIF và đối chiếu digest checkpoint hạn chế bề mặt tiếp cận. Công cụ kiểm tra trước ghi nhận 97 mục advisory trên Pillow, pip và setuptools; hai wheel Torch CPU không được công cụ đó đối chiếu qua PyPI. Chưa có lượt audit mới. [Pillow](https://github.com/python-pillow/Pillow/security/advisories/GHSA-wqgw-9xfh-qf2g) · [PyTorch](https://github.com/pytorch/pytorch/security/advisories/GHSA-63cw-57p8-fm3p)
 - Hệ thống chưa có liveness detection để chống phát lại ảnh hoặc video. Chưa đo tỷ lệ nhận nhầm, từ chối nhầm hoặc tải song song nhiều trạm. Một tiến trình chỉ xử lý một lượt suy luận tại một thời điểm và có thể trả `AI_BUSY`.
 - Chưa xác minh đầy đủ luồng 20 ảnh, cách ly đơn vị, thay thế phiên và restore trên Railway. Chưa đo cold start hay thời gian AI đầu cuối qua Internet. SQLite Cloud tạm thời và bản nháp trong RAM có thể mất khi tiến trình dừng.

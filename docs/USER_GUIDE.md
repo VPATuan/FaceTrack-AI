@@ -26,3 +26,13 @@ Mở **Lịch sử điểm danh** để lọc và xem các lượt đã ghi. M�
 ## Xóa và khôi phục
 
 Tại danh sách sinh viên, chọn thao tác đưa hồ sơ vào **Thùng rác**. Hồ sơ đã xóa mềm ngừng tham gia nhận diện. Mở thùng rác để khôi phục, xử lý xung đột khi MSSV đã được dùng lại. Chức năng xóa vĩnh viễn yêu cầu xác thực lại và áp dụng quy tắc gỡ định danh khỏi lịch sử.
+
+## Xử lý lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| Phiên đăng nhập hết hiệu lực | Đăng nhập lại. Phiên trước hết hiệu lực khi tài khoản được dùng trên thiết bị khác. |
+| Trình duyệt không mở camera | Kiểm tra quyền camera của trang, dùng đúng URL HTTPS hoặc loopback và đóng ứng dụng khác đang sử dụng camera. |
+| Tiến độ đăng ký dừng | Giữ một khuôn mặt trong khung, nhìn thẳng và tăng ánh sáng. Theo dõi số mẫu hợp lệ máy chủ đã nhận. |
+| Trạm chưa nhận diện được | Kiểm tra lớp đang chọn, tình trạng hồ sơ và mẫu đã đăng ký. Giữ vị trí trong khung qua nhiều lượt quét. |
+| Máy chủ báo bận | Chờ lượt suy luận hiện tại hoàn tất rồi thử lại. |

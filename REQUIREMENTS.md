@@ -31,3 +31,7 @@ FaceTrack AI phục vụ điểm danh sinh viên trong các đơn vị được 
 ## Phần mềm và phần cứng
 
 Cần trình duyệt hỗ trợ webcam, camera và máy chủ chạy Python 3.11 với hai manifest web, hoặc Docker Desktop chạy Linux containers. Luồng AI dùng CPU và checkpoint VGGFace2 đã xác minh. Cần kết nối Internet cho Ngrok, Railway và tải dependency hoặc checkpoint lần đầu. Dung lượng RAM và CPU phù hợp phụ thuộc số trạm và tải. Các số đo tham khảo nằm trong [báo cáo kiểm thử](docs/TEST_REPORT.md).
+
+## Giới hạn và hướng phát triển
+
+Các chức năng trên thuộc phạm vi hiện tại. Chống phát lại ảnh hoặc video, đánh giá độ chính xác trên tập đại diện và kiểm thử tải nhiều trạm là các hướng phát triển. SQLite tạm trên Railway phù hợp cho demo trong thời hạn dịch vụ.

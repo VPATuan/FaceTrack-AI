@@ -21,6 +21,10 @@ Admin dùng đơn vị được cấp. Super Admin chọn đơn vị thao tác. 
 
 Ứng dụng giới hạn upload ở JPEG hoặc PNG tĩnh, tối đa 2 MiB và 2 triệu điểm ảnh mỗi ảnh. Request có giới hạn 7 MiB. Ảnh mang EXIF bị từ chối. Chính sách nội dung và quyền camera giới hạn theo origin. Bản triển khai công khai dùng host allowlist và lưu bí mật phiên bên ngoài mã nguồn.
 
+## Quản lý sinh viên
+
+Hồ sơ gắn với một đơn vị và chứa MSSV, họ tên, lớp, trạng thái hoạt động và mẫu đại diện nếu đã đăng ký. Khi đưa hồ sơ vào thùng rác, hệ thống loại hồ sơ khỏi tập nhận diện. Khôi phục kiểm tra xung đột MSSV. Xóa vĩnh viễn yêu cầu xác thực lại.
+
 ## Đăng ký khuôn mặt
 
 1. Trình duyệt gửi thông tin sinh viên, xác nhận đồng ý và các nhóm ảnh từ webcam. Máy chủ giữ bản nháp trong bộ nhớ của tiến trình.

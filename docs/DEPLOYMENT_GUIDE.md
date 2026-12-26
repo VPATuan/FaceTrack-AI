@@ -87,10 +87,6 @@ Kiểm tra `/healthz` và `/readyz/ai` trước khi dùng camera. Khi kết thú
 
 **Lưu trữ.** SQLite tại `/app/instance/cloud-demo.sqlite3` và cache `/models` nằm trên filesystem tạm. Dữ liệu có thể mất khi restart hoặc thay container. Demo truy cập từ xa mà không cần laptop làm máy chủ, nhưng phụ thuộc tài nguyên, kết nối và vòng đời Trial.
 
-## Cloudflare Quick Tunnel dự phòng
-
-Để vận hành launcher dự phòng, cài `cloudflared` hoặc đặt bản Windows x64 đã xác minh ở `instance/tools/cloudflared.exe`. Chạy `& .\scripts\start_tunnel.ps1`, xác nhận bằng `MO TUNNEL`, rồi chạy `& .\scripts\start_server.ps1 -Mode Tunnel -TunnelHost '<hostname>.trycloudflare.com'` với hostname vừa được cấp. Tunnel dùng cổng 8080 và HTTPS. Dừng bằng Ctrl+C ở terminal tunnel trước rồi dừng origin. Dùng một tunnel tại một thời điểm trên cổng này.
-
 ## Sao lưu và khôi phục Docker
 
 Tạo snapshot nhất quán bằng SQLite backup API, rồi chép snapshot ra vị trí sao lưu được kiểm soát. Ví dụ sau dùng thư mục tạm trong container và tên đích mới trên máy:
