@@ -1,76 +1,54 @@
-# Task 10 · Báo cáo kiểm thử
+# Báo cáo kiểm thử FaceTrack AI
 
-**Kết quả bộ tự động** — 70 test đã chạy, **70 PASS, 0 FAIL, 0 SKIP**, trong 47,735 giây. Các bước kiểm tra riêng bên dưới không được cộng vào số test `unittest`. Kiểm thử trên một máy Windows, Python 3.11, Intel Core i7-13650HX, 20 luồng logic, RAM khoảng 15,7 GiB.
+## Hồi quy
 
-| Nhóm | Bằng chứng chạy thực tế |
+| Môi trường | PASS | FAIL | SKIP | Thời gian |
+| --- | ---: | ---: | ---: | ---: |
+| Windows, `.venv-web`, Python 3.11.9 | 103 | 0 | 0 | 104,230 giây |
+| Docker Linux amd64, Python 3.11.18, mạng ngoài bị tắt | 103 | 0 | 0 | 86,072 giây |
+
+Bộ kiểm thử có **103 ca**, chạy trên hai môi trường tạo **206 lượt thực thi**. Lệnh tái lập là `python -B -m unittest discover -s tests -v` với interpreter web hoặc image Linux. `pip check` đạt. Test dùng SQLite cô lập và ảnh tổng hợp. Các ca nhận diện thành công trong suite dùng **AI giả lập**.
+
+| Nhóm | Phạm vi xác minh |
 | --- | --- |
-| Chức năng | Hồi quy xác thực, Admin/Employee, nhiều phiên đồng thời, thay phiên và Logout phiên cũ, camera/mẫu mặt, Check-in/Check-out, duplicate, trạng thái ngày công, History và XLSX. Test bổ sung cho lỗi ghi biên nhận đã chứng minh transaction rollback cả bản ghi công. |
-| Trình duyệt | Edge headless với SQLite thử nghiệm và camera mô phỏng. Hai browser context đăng nhập cùng tài khoản. Cookie cũ trả 401 ngay và polling đưa tab cũ về Login với thông báo thay phiên. Xác minh cả đổi mật khẩu, Logout, Check-in chỉ gửi một POST, modal, biểu đồ và tải XLSX. Trình duyệt tải asset cùng origin. |
-| Dependency và schema | `pip check` thành công. `flask db check` trên SQLite local không phát hiện drift. Migration chạy lại trên DB rỗng trong kiểm thử. Dependency audit có advisory còn mở, xem [rà soát bảo mật](SECURITY_REVIEW.md). |
-| Security regression | Kiểm tra CSRF, cookie trước login không thừa hưởng phiên, escape HTML, ký tự truy vấn được xử lý theo nghĩa đen, IDOR, giới hạn thử, ảnh quá lớn/lỗi, từ chối EXIF và secret Tunnel ngắn. URL trực tiếp tới DB, ảnh và checkpoint bị từ chối. |
-| Waitress | HTTP loopback với header Cloudflare mô phỏng. Host sai và scheme HTTP nhận 400. Header forwarded ngoài cấu hình bị bỏ qua. Cookie qua scheme HTTPS có Secure, HttpOnly và SameSite. Không xuất CORS cho origin lạ. SQLite chạy WAL. |
-| Phục hồi | Đã sao lưu và mở lại SQLite thử nghiệm. `quick_check` đạt, tài khoản còn nguyên, cookie của snapshot nhận 401 sau khi đổi secret. Checkpoint thiếu trả `AI_UNAVAILABLE` 503. |
-| Desktop | SHA-256 của 7 tệp mã trùng bản sao lưu. `import main` và mở cửa sổ Qt ở chế độ offscreen thành công với checkpoint local. Không chạy webcam desktop vật lý. |
+| Tài khoản và bảo mật | Đăng nhập, vai trò, giới hạn đăng nhập, CSRF, Single Session, thu hồi phiên và cách ly đơn vị cho trang, API và Excel |
+| Hồ sơ và đăng ký | Consent, đúng 20 ảnh, batch, replay, hủy, rollback, xóa mềm, khôi phục, xung đột MSSV và xác thực lại khi xóa vĩnh viễn |
+| Điểm danh và báo cáo | Nhiều khung liên tiếp, quyền sau suy luận, hai trạm ghi song song, chống ghi trùng, giữ thời gian và trạng thái đầu, lịch sử và thống kê |
+| Origin | Waitress loopback thật, chính sách hostname và proxy header được mô phỏng ở origin Ngrok và Quick Tunnel |
 
-## Số đo trên máy kiểm thử
+## Lưu trữ và image
 
-Bài tải Waitress kéo dài **300 giây**, gồm **10 phiên giả lập** và từng đợt **2 request xác minh đồng thời**. Tất cả **720 request đọc** trả 200, p95 gộp **39,04 ms**. Trong 40 request AI, **20 trả 422 NO_FACE** với ảnh đen tổng hợp và **20 trả 503 AI_BUSY** khi khóa suy luận đang bận. p95 của các request hoàn tất phát hiện là **106,77 ms**. Lượt nạp lần đầu ở lần chạy hoàn tất là **5.390,94 ms**. Lần thử trước với timeout client 10 giây đã hết thời gian chờ tại bước nạp model, trước khi bắt đầu đo tải.
+Migration SQLite từ DB trống và từ `f54af8010bc1` đến `b2406e21c39a` đạt. Dữ liệu tổng hợp giữ được qua restart, stop/start, recreate, Compose down/up và rebuild với đúng volume. Backup online bằng SQLite Backup API và restore sang volume riêng giữ hồ sơ, embedding, lịch sử và thống kê. `integrity_check` trả `ok`, `foreign_key_check` không có vi phạm. Hai writer độc lập kiểm tra khóa SQLite và bảo toàn lượt ghi đầu tiên. Image Linux chạy UID 10001, Torch 2.6.0+cpu. Các thư mục DB và model runtime trống trong image và được cấp dữ liệu khi chạy.
 
-Waitress dùng trung bình **1,21% của một luồng CPU logic** trên cả 300 giây, gồm thời gian nghỉ giữa các cụm request. Đỉnh working set là **555,03 MiB**. Thước đo này không đại diện cho một luồng AI chạy liên tục.
+## Railway
 
-Mô hình thật chạy trên ảnh tổng hợp, 30 vòng mỗi bước. MTCNN trên ảnh trống 640×480 có p95 **26,01 ms**. Tạo embedding 512 chiều trên ảnh cắt nhiễu 160×160 có p95 **103,09 ms**. CPU trung bình theo một luồng logic lần lượt **172,87%** và **193,79%** trong các vòng đo. Đỉnh working set tiến trình đối sánh là **538,21 MiB**. Đây là thời gian từng bước trên dữ liệu tổng hợp, không phải độ trễ hoặc độ chính xác nhận diện khuôn mặt thật.
+| GET | HTTP | Tổng thời gian một lượt qua HTTPS |
+| --- | ---: | ---: |
+| `/healthz` | 200 | 545,166 ms |
+| `/readyz/ai` | 200 | 350,307 ms |
+| `/login` | 200 | 334,152 ms |
 
-## Đã sửa và còn chờ
+Curl xác minh chứng chỉ. Health trả `{"status":"ok"}` và AI trả `{"status":"ready"}`. Cookie trang đăng nhập có Secure, HttpOnly, SameSite=Lax và là host-only. Số đo gồm kết nối và TLS. Theo xác nhận thủ công của người vận hành, đã tạo Super Admin, đăng nhập, mở webcam, nhận diện và ghi một lượt tự động. Kết quả thủ công được ghi riêng với suite và phép đo GET.
 
-- Thêm CSP, quyền camera cùng origin, Referrer-Policy tương thích CSRF HTTPS và `nosniff` cho phản hồi static. Tunnel đòi secret tối thiểu 32 byte. JPEG/PNG chứa EXIF bị chặn trước bộ giải mã Pillow.
-- Nâng cấp Pillow và PyTorch/torchvision chưa thực hiện do automatic approval review từ chối. Duy trì checkpoint local đã đối chiếu SHA-256. Cần hoàn tất cập nhật dependency web và chạy lại regression trước khi mở URL công khai.
+## Hiệu năng
 
-## Thử trực tiếp trước khi mở demo
-
-Các bước dưới đây chưa chạy và nằm ngoài số test tự động.
-
-1. Trên máy Windows, thử webcam vật lý trong web và desktop. Trong web, thử cấp/từ chối quyền, rút camera, chuyển trang và kiểm tra camera dừng.
-2. Với người có đồng ý, Admin thu 3 mẫu từ webcam, Employee thực hiện Check-in rồi Check-out. Đối chiếu mốc trong History và XLSX. Thử người không khớp và điều kiện ánh sáng khác. Chưa có Liveness Detection, nên ảnh hoặc video phát lại vẫn có thể đánh lừa hệ thống.
-3. Ở Task 11, dùng hai máy ở hai mạng với URL HTTPS được cấp. Kiểm tra cookie, CSRF, polling thay phiên, camera, CORS, tải XLSX và các đường dẫn dữ liệu riêng tư. Task 10 chưa cài hoặc mở Cloudflare Tunnel và chưa kiểm thử Internet hay nhiều máy vật lý.
-
-## Task 11 · Chuẩn bị triển khai trên Windows
-
-| Kiểm tra | Kết quả |
+| Điều kiện | Phép đo và kết quả |
 | --- | --- |
-| Hồi quy `.venv-web` | `unittest discover` chạy 70 test trong 44,614 giây. PASS 70, FAIL 0, SKIP 0. |
-| Phụ thuộc và migration | `pip check` báo không có xung đột. `flask db check` không thấy thay đổi cần migration. Không chạy nâng cấp schema trên DB hiện tại. |
-| Waitress và SQLite | Hai lượt khởi động origin HTTP 8081 trên loopback, trang Login và static trả 200. `PRAGMA quick_check` trả `ok` và số bản ghi từng bảng giữ nguyên trước và sau các lượt chạy. |
-| Origin Tunnel mô phỏng | Waitress 8080 qua loopback từ chối HTTP thiếu thông tin proxy và hostname ngoài cấu hình. Request mô phỏng proxy HTTPS nhận cookie Secure, HttpOnly, SameSite=Lax. Đường dẫn tệp SQLite và vị trí static thử nghiệm trả 404. |
-| Launcher và cloudflared | Hai script qua kiểm tra cú pháp PowerShell. Bản Windows x64 `2026.12.0` chạy được lệnh `--version` sau khi đối chiếu SHA-256 từ bản phát hành chính thức. |
-| HTTPS công khai | Chưa mở Quick Tunnel. Chưa có URL thật, chưa kiểm tra truy cập hai máy/hai mạng, camera vật lý hoặc các bước A–G qua Internet. |
+| Windows, fixture AI giả lập | HTTP điểm danh trung vị 19,4 ms ở Local và 19,8 ms ở origin Ngrok mô phỏng. Ghi hồ sơ SQLite 11,7 ms. Mô phỏng thu 20 ảnh mất 4,76 giây và hoàn tất sau 4,83 giây với phản hồi 45 ms. Kịch bản phản hồi 1 giây và có retry hoàn tất sau 9,03 giây. |
+| Windows, mô hình thật với ảnh tổng hợp | Batch bốn ảnh trống mất 3.540,9 ms khi lạnh, gồm nạp model 3.386,3 ms; nóng trung vị 140,6 ms, tất cả NO_FACE. Embedding bốn crop tổng hợp trung vị 216,1 ms. Đối sánh 100 vector trung vị 4,35 ms. |
+| Windows, bài tải Waitress 300 giây | 10 phiên giả lập, 720 lượt đọc HTTP 200, p95 39,04 ms. Trong 40 request AI sử dụng ảnh đen, 20 NO_FACE và 20 AI_BUSY; p95 nhánh hoàn tất phát hiện 106,77 ms. Nạp lần đầu 5.390,94 ms, đỉnh working set 555,03 MiB. |
+| Windows, vi chuẩn mô hình thật | 30 vòng mỗi phép đo. MTCNN trên ảnh trống 640×480 p95 26,01 ms. Embedding trên crop nhiễu 160×160 p95 103,09 ms. Đỉnh working set 538,21 MiB. |
+| Docker Local, 2 CPU và 2 GiB | Compose healthy lần đầu 6,916 giây, recreate sau nhập checkpoint 7,457 giây. Startup nạp model 3,365 giây. Đỉnh cgroup khi model đã nạp 468,86 MiB. |
+| Docker Local, mô hình thật | Trung vị MTCNN 20,73 ms, embedding đơn 52,18 ms, batch 4 là 132,40 ms, đối sánh 100 vector 1,18 ms. Nhánh NO_FACE gồm decode 24,91 ms. 20 ảnh tổng hợp qua 5 batch đều NO_FACE, trung vị 572,76 ms. RSS đỉnh 575,09 MiB. |
+| Docker Local, fixture AI giả lập | Năm POST lưu đủ 20 mẫu trong tổng 35,12 ms. Ba POST điểm danh tự động tổng 25,48 ms. POST lặp giữ kết quả cũ trong 9,07 ms. |
+| Docker mô phỏng giới hạn Cloud, 1 CPU và 1 GB RAM | Mô hình thật nạp 8,419 giây. Decode và NO_FACE trung vị 39,62 ms, tối đa 110,71 ms. Embedding batch 4 trung vị 243,10 ms, tối đa 252,08 ms. Đỉnh cgroup khoảng 459,4 MiB. |
 
-Test origin mô phỏng dùng hostname thử cục bộ. Kết quả không thay thế kiểm tra qua Cloudflare thật. Rủi ro dependency từ Task 10 vẫn chờ xử lý. [Rà soát bảo mật](SECURITY_REVIEW.md) · [Các bước kiểm thử thủ công](DEPLOYMENT_GUIDE.md)
+Số đo AI thật trên ảnh trống hoặc crop nhiễu đo từng bước suy luận. Kết quả mô phỏng đăng ký dùng để đánh giá luồng ứng dụng. Cả hai chưa đo độ chính xác nhận diện hoặc thời gian hoàn tất qua webcam trên tập người thật.
 
-## Task 12 · Attendance Kiosk
+## Phạm vi đáp ứng và giới hạn
 
-- Bộ hồi quy chạy 74 test, 74 PASS, 0 FAIL, 0 SKIP. Các ca Kiosk bao gồm tạo hồ sơ không tài khoản, xác nhận đồng ý, nhận diện hai nhân viên bằng mẫu tổng hợp, từ chối người lạ/nhiều khuôn mặt/kết quả mơ hồ, thu hồi quyền, gửi lại biên nhận, hai request đồng thời và đối chiếu thống kê.
-- Migration `71e76d2bc508` chạy trên bản sao SQLite trước khi chạy trên database hiện tại. Kiểm tra schema, `quick_check`, khóa ngoại và số bản ghi hiện tại đều đạt. Smoke test dùng database hiện tại trả `200` cho trang Kiosk và `401` cho thiết bị chưa được cấp quyền.
-- Edge headless trên Waitress loopback với video tổng hợp và mô hình giả lập đã đi qua kích hoạt, gửi frame Check-in, hiển thị mã nhân viên và quay lại màn hình kích hoạt sau khi Admin thu hồi quyền.
-- Chưa xác minh webcam vật lý, độ chính xác đối sánh 1:N trên người thật hoặc luồng Kiosk qua Cloudflare Quick Tunnel. Chưa có Liveness Detection.
-## Task 13 · Điểm danh sinh viên
-
-- Chạy 77 kiểm thử tự động. PASS 77, FAIL 0, SKIP 0. Bao phủ luồng quản lý mặc định, Single Session, khóa quyền khi trình duyệt đang dùng chung, mở khóa bằng mật khẩu, consent, nhận diện 1:N với mẫu tổng hợp, bản ghi duy nhất, đi muộn, vắng mặt sau khi đóng, lịch sử, Excel và Trusted Hosts trong HTTPS mô phỏng.
-- Edge headless trên Waitress loopback đã chụp ba khung hình tổng hợp, lưu mẫu, Check-in tại máy điểm danh, chặn truy cập quản trị và xác thực lại để thoát. Checkpoint AI thật đã tải local và từ chối khung JPEG trống với mã `NO_FACE`.
-- Migration `84b2d010af02` đã qua bản sao thử và đã áp dụng trên SQLite hiện tại. Schema, số bản ghi cũ, kiểm tra toàn vẹn và khóa ngoại đều đạt.
-- Chưa đo độ chính xác với sinh viên thật, chưa thử webcam vật lý hoặc Cloudflare HTTPS công khai. Chưa có Liveness Detection.
-## Task 14 · Super Admin và Multi-Tenant
-
-- Bộ hồi quy chạy 79 test. PASS 79, FAIL 0, SKIP 0. Kiểm tra cấp hai Admin, tìm kiếm, chỉnh sửa, đặt lại mật khẩu, khóa/mở khóa, thu hồi phiên và Single Session độc lập.
-- Hai đơn vị có cùng MSSV và ngày điểm danh trong fixture. Kiểm tra ID chéo khi đọc và sửa hồ sơ, thu hồi mẫu, gallery 1:N, lịch sử, Excel và cấu hình giờ. Admin thường bị từ chối khi gọi quản lý tài khoản hoặc truy cập route cũ không phân tenant.
-- Kiểm tra HTTP bằng Waitress loopback ở chế độ Local và Tunnel với header HTTPS mô phỏng. Super Admin đăng nhập, nhận cookie đúng cấu hình và mở trang quản lý tài khoản. Chưa thử Tunnel công khai, webcam thật hoặc nhiều máy vật lý.
-- Migration `f54af8010bc1` chạy trên bản sao có dữ liệu trước khi chạy trên SQLite chính. Sau nâng cấp, hash mật khẩu hiện hữu, embedding và bản ghi điểm danh cũ trùng trước migration. SQLite qua kiểm tra schema, toàn vẹn, khóa ngoại. `local-admin` là Super Admin trong đơn vị mặc định.
-## Task 14.2 · Xóa và khôi phục sinh viên
-
-- 85 test tự động, 85 PASS, 0 FAIL, 0 SKIP. Bốn ca mới kiểm tra xóa/khôi phục, MSSV xung đột, chặn điểm danh và nhận diện đang chạy, lịch sử/Excel, Dashboard, xác thực lại, truy cập chéo đơn vị và bảo toàn sinh viên khác.
-- Edge headless ở viewport 390 px kiểm tra hộp thoại có họ tên/MSSV, thông báo thành công, tên người xóa trong Thùng rác và thao tác khôi phục. Waitress loopback chạy xóa mềm/khôi phục ở Local Mode, ngrok và Cloudflare với forwarded headers HTTPS mô phỏng. Chưa kiểm tra hai URL công khai.
-- Migration `b2406e21c39a` đã chạy sau khi sao lưu và đối chiếu bản sao. Dữ liệu cũ, embedding và lịch sử trên SQLite chính đối chiếu trùng trước migration. Các thao tác xóa trong bài test dùng SQLite thử nghiệm.
-
-
-## Task 5 · Kiểm thử tích hợp cuối
-
-Baseline 102 PASS. Suite cuối **103 PASS, 0 FAIL, 0 SKIP**. Xem [báo cáo cuối](AUTOMATION_FINAL_REPORT.md) để đối chiếu benchmark, kiểm thử còn lại và điều kiện phát hành.
+- Rà soát xác nhận hash mật khẩu, kiểm tra session phía máy chủ, CSRF, giới hạn payload JPEG/PNG và chặn EXIF. Docker dùng allowlist. Quét mẫu token trên cây mã đã lọc và kiểm tra đường dẫn runtime của image không phát hiện mẫu đã kiểm. Lịch sử Git và GitHub chưa được kiểm.
+- Rà soát dependency đã ghi nhận advisory ở Pillow 11.3.0 và Torch 2.6.0+cpu. Chặn EXIF và đối chiếu digest checkpoint hạn chế bề mặt tiếp cận. Công cụ kiểm tra trước ghi nhận 97 mục advisory trên Pillow, pip và setuptools; hai wheel Torch CPU không được công cụ đó đối chiếu qua PyPI. Chưa có lượt audit mới. [Pillow](https://github.com/python-pillow/Pillow/security/advisories/GHSA-wqgw-9xfh-qf2g) · [PyTorch](https://github.com/pytorch/pytorch/security/advisories/GHSA-63cw-57p8-fm3p)
+- Hệ thống chưa có liveness detection để chống phát lại ảnh hoặc video. Chưa đo tỷ lệ nhận nhầm, từ chối nhầm hoặc tải song song nhiều trạm. Một tiến trình chỉ xử lý một lượt suy luận tại một thời điểm và có thể trả `AI_BUSY`.
+- Chưa xác minh đầy đủ luồng 20 ảnh, cách ly đơn vị, thay thế phiên và restore trên Railway. Chưa đo cold start hay thời gian AI đầu cuối qua Internet. SQLite Cloud tạm thời và bản nháp trong RAM có thể mất khi tiến trình dừng.
+- Các phép thử Ngrok và Quick Tunnel xác nhận chính sách tại origin mô phỏng. Kiểm thử webcam vật lý trên desktop và qua hai mạng độc lập vẫn nằm ngoài bằng chứng tự động.

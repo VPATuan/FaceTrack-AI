@@ -1,0 +1,40 @@
+name: facetrack-ai
+
+services:
+  web:
+    image: facetrack-ai:local
+    build: .
+    platform: linux/amd64
+    cpus: 2
+    mem_limit: 2g
+    memswap_limit: 2g
+    ports:
+      - "127.0.0.1:${FACETRACK_DOCKER_PORT:-8082}:8080"
+    environment:
+      FACETRACK_ENV: local
+    volumes:
+      - database:/app/instance
+      - models:/models
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/healthz', timeout=3).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 5
+      start_period: 45s
+    stop_grace_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  database:
+  models:
